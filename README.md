@@ -1,4 +1,6 @@
-# ferriglass
+<h1 align="center">
+  <img src="docs/images/logo.png" alt="ferriglass" width="560">
+</h1>
 
 Liquid glass components for [egui](https://github.com/emilk/egui). The glass blurs and bends
 whatever is really beneath it: text, images, other widgets, even other glass.
