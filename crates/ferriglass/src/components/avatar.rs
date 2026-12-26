@@ -3,8 +3,6 @@ use egui::{
     WidgetInfo,
 };
 
-use crate::{Glass, GlassTheme};
-
 /// A round picture of a person, or their initials.
 #[must_use = "add it with ui.add"]
 pub struct Avatar<'a> {
@@ -35,7 +33,6 @@ impl<'a> Avatar<'a> {
 
 impl Widget for Avatar<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
-        let colors = GlassTheme::colors(ui);
         let (rect, response) = ui.allocate_exact_size(Vec2::splat(self.size), Sense::hover());
         response.widget_info(|| WidgetInfo::labeled(Role::Image, ui.is_enabled(), &self.name));
         if !ui.is_rect_visible(rect) {
@@ -57,13 +54,8 @@ impl Widget for Avatar<'_> {
             Color32::from_rgb(176, 78, 0),
         ];
         let sum: usize = self.name.bytes().map(usize::from).sum();
-        let mut material = colors
-            .regular
-            .with_tint(tints[sum % tints.len()].gamma_multiply(0.85));
-        material.shadow_blur = 5.0;
-        Glass::new(material)
-            .radius(self.size)
-            .paint(ui.painter(), rect);
+        ui.painter()
+            .circle_filled(rect.center(), self.size / 2.0, tints[sum % tints.len()]);
         let words: Vec<&str> = self.name.split_whitespace().collect();
         let initials: String = match words.as_slice() {
             [] => String::new(),

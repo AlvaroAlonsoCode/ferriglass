@@ -13,6 +13,8 @@ pub struct Material {
     /// Colour fringing at the rim, from 0 to 1.
     pub dispersion: f32,
     pub saturation: f32,
+    /// Darkest and lightest the background may get, from 0 to 1. Keeps text on it readable.
+    pub luma: [f32; 2],
     /// Laid over the background; its alpha sets how opaque the glass is.
     pub tint: Color32,
     /// Strength of the light on the rim, from 0 to 1.
@@ -34,6 +36,16 @@ impl Material {
         self.shadow = shadow;
         self
     }
+
+    /// Coloured glass, for the main action.
+    pub fn accented(self, color: Color32) -> Self {
+        self.with_tint(color.gamma_multiply(0.95))
+    }
+
+    /// Only liquid glass bends what is behind it.
+    pub(crate) fn is_glass(&self) -> bool {
+        self.refraction > 0.0
+    }
 }
 
 /// Colours and materials for one mode, light or dark.
@@ -43,20 +55,29 @@ pub struct Palette {
     pub muted: Color32,
     pub accent: Color32,
     pub on_accent: Color32,
+    /// The accent for icons and text directly on glass.
+    pub accent_text: Color32,
     /// Fill of a destructive control.
     pub destructive: Color32,
     /// Red text directly on glass, such as an error message.
     pub destructive_text: Color32,
     /// Unfilled parts of a control, such as a slider track.
     pub track: Color32,
+    /// Selected rows, and buttons that already sit on glass.
+    pub fill: Color32,
+    /// Behind what people type or pick in a form.
+    pub field: Color32,
     /// Dims the page behind a dialog.
     pub scrim: Color32,
-    /// Controls and bars.
+    /// Glass for controls and bars.
     pub regular: Material,
-    /// Larger surfaces with text on them.
+    /// Glass for larger panels with text on them.
     pub thick: Material,
-    /// Almost see-through, for moving parts such as a slider knob.
+    /// Almost see-through glass. It doesn't protect text, so keep it for moving parts and for
+    /// controls over photos or video.
     pub clear: Material,
+    /// Frosted but not glass, for content such as cards.
+    pub surface: Material,
 }
 
 /// Design tokens shared by every component. Set them with [`GlassTheme::apply`].
@@ -64,12 +85,14 @@ pub struct Palette {
 pub struct GlassTheme {
     pub light: Palette,
     pub dark: Palette,
-    /// Corner radius of cards, dialogs and popovers.
+    /// Corner radius of cards. Dialogs and sheets are rounder, popovers less so.
     pub radius: f32,
     pub control_height: f32,
     pub padding: f32,
     /// Paint solid surfaces instead of glass.
     pub reduce_transparency: bool,
+    /// Solid surfaces with a clear outline, and stronger colours for secondary parts.
+    pub increase_contrast: bool,
 }
 
 impl Default for GlassTheme {
@@ -80,6 +103,7 @@ impl Default for GlassTheme {
             bevel: 14.0,
             dispersion: 0.25,
             saturation: 1.4,
+            luma: [0.35, 1.0],
             tint: Color32::from_white_alpha(0),
             highlight: 0.8,
             shadow: 0.16,
@@ -92,13 +116,15 @@ impl Default for GlassTheme {
             ..regular
         };
         let dark = Material {
-            tint: Color32::from_rgba_unmultiplied(22, 24, 32, 100),
+            tint: Color32::from_rgba_unmultiplied(38, 40, 50, 100),
+            luma: [0.0, 0.55],
             highlight: 0.55,
             shadow: 0.3,
             fallback: Color32::from_rgba_unmultiplied(44, 46, 54, 244),
             ..regular
         };
-        let thick = |base: Material, alpha: u8| Material {
+        let thick = |base: Material, alpha: u8, luma: [f32; 2]| Material {
+            luma,
             blur: 12.0,
             refraction: 44.0,
             bevel: 22.0,
@@ -110,39 +136,61 @@ impl Default for GlassTheme {
             blur: 1.0,
             tint: with_alpha(base.tint, 24),
             saturation: 1.1,
+            luma: [0.0, 1.0],
             ..base
         };
+        let surface = |thick: Material| Material {
+            refraction: 0.0,
+            dispersion: 0.0,
+            highlight: thick.highlight * 0.4,
+            shadow: thick.shadow * 0.5,
+            shadow_blur: 16.0,
+            ..thick
+        };
+        let (light_thick, dark_thick) = (
+            thick(light, 145, [0.62, 1.0]),
+            thick(dark, 150, [0.0, 0.44]),
+        );
         Self {
             light: Palette {
                 text: Color32::from_rgb(20, 22, 28),
                 muted: Color32::from_rgb(72, 76, 88),
                 accent: Color32::from_rgb(0, 102, 224),
                 on_accent: Color32::WHITE,
+                accent_text: Color32::from_rgb(0, 82, 192),
                 destructive: Color32::from_rgb(204, 32, 44),
                 destructive_text: Color32::from_rgb(176, 20, 34),
                 track: Color32::from_rgba_unmultiplied(90, 96, 112, 90),
+                fill: Color32::from_rgba_unmultiplied(90, 96, 112, 44),
+                field: Color32::from_rgba_unmultiplied(255, 255, 255, 205),
                 scrim: Color32::from_black_alpha(50),
                 regular: light,
-                thick: thick(light, 145),
+                thick: light_thick,
                 clear: clear(light),
+                surface: surface(light_thick),
             },
             dark: Palette {
                 text: Color32::from_rgb(244, 245, 248),
                 muted: Color32::from_rgb(190, 194, 206),
-                accent: Color32::from_rgb(20, 112, 235),
+                accent: Color32::from_rgb(10, 104, 226),
                 on_accent: Color32::WHITE,
+                accent_text: Color32::from_rgb(140, 192, 255),
                 destructive: Color32::from_rgb(214, 48, 58),
                 destructive_text: Color32::from_rgb(255, 158, 158),
                 track: Color32::from_rgba_unmultiplied(200, 206, 224, 70),
+                fill: Color32::from_rgba_unmultiplied(200, 206, 224, 40),
+                field: Color32::from_rgba_unmultiplied(16, 18, 24, 205),
                 scrim: Color32::from_black_alpha(110),
                 regular: dark,
-                thick: thick(dark, 150),
+                thick: dark_thick,
                 clear: clear(dark),
+                surface: surface(dark_thick),
             },
             radius: 24.0,
             control_height: 36.0,
             padding: 18.0,
             reduce_transparency: false,
+            increase_contrast: false,
         }
     }
 }
@@ -163,7 +211,15 @@ impl GlassTheme {
 
     /// The palette for the mode `ui` is in.
     pub fn colors(ui: &Ui) -> Palette {
-        *Self::get(ui.ctx()).palette(ui.visuals().dark_mode)
+        let theme = Self::get(ui.ctx());
+        let mut colors = *theme.palette(ui.visuals().dark_mode);
+        if theme.increase_contrast {
+            colors.muted = colors.text;
+            colors.track = colors.text.gamma_multiply(0.65);
+            colors.fill = colors.text.gamma_multiply(0.22);
+            colors.field = colors.field.to_opaque();
+        }
+        colors
     }
 
     pub fn palette(&self, dark: bool) -> &Palette {

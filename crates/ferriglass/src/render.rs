@@ -466,8 +466,8 @@ impl Placed {
             m.shadow_blur * px,
             *opacity,
             px,
-            0.0,
-            0.0,
+            m.luma[0],
+            m.luma[1],
         ]
     }
 }

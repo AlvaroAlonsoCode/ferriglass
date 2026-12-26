@@ -156,7 +156,9 @@ impl<'a> Sidebar<'a> {
                     .radius(radius)
                     .paint(&painter, rect);
 
-                let mut builder = UiBuilder::new().max_rect(rect.shrink(PADDING));
+                let mut builder = UiBuilder::new()
+                    .max_rect(rect.shrink(PADDING))
+                    .ui_stack_info(Glass::stack_info());
                 builder.accessibility_role = Some(Role::Navigation);
                 ui.scope_builder(builder, |ui| {
                     ui.set_clip_rect(rect.shrink(1.0).intersect(ui.ctx().content_rect()));
@@ -338,19 +340,16 @@ impl SidebarUi<'_> {
 
         if ui.is_rect_visible(space) {
             let rect = space.with_min_x(space.left() + self.indent * expanded);
-            let radius = 12.0;
+            // Follows the curve of the panel around it.
+            let radius = (GlassTheme::get(ui.ctx()).radius - PADDING).max(0.0);
             if selected {
-                let mut material = colors.clear.with_tint(colors.track).with_shadow(0.08);
-                material.shadow_blur = 5.0;
-                Glass::new(material)
-                    .radius(radius)
-                    .paint(ui.painter(), rect);
+                ui.painter().rect_filled(rect, radius, colors.fill);
             }
             let hover = ui
                 .ctx()
                 .animate_bool(response.id.with("hover"), response.hovered());
             if hover > 0.0 && !selected {
-                let fill = colors.track.gamma_multiply(0.5 * hover);
+                let fill = colors.fill.gamma_multiply(0.6 * hover);
                 ui.painter().rect_filled(rect, radius, fill);
             }
             if response.has_focus() {
@@ -373,7 +372,7 @@ impl SidebarUi<'_> {
                 symbol,
                 FontId::proportional(17.0),
                 if has_icon {
-                    colors.text
+                    colors.accent_text
                 } else {
                     colors.text.gamma_multiply(1.0 - expanded)
                 },
@@ -387,7 +386,7 @@ impl SidebarUi<'_> {
             }
             if let Some(badge) = badge {
                 let font = FontId::proportional(12.0);
-                let color = fade(colors.muted);
+                let color = fade(if selected { colors.text } else { colors.muted });
                 let anchor = pos2(end, middle);
                 let area = painter.text(anchor, Align2::RIGHT_CENTER, badge, font, color);
                 end = area.left() - 6.0;
@@ -444,7 +443,7 @@ pub fn sidebar_trigger(ui: &mut Ui, open: &mut bool) -> Response {
     let hover = ui
         .ctx()
         .animate_bool(response.id.with("hover"), response.hovered());
-    let fill = colors.track.gamma_multiply(0.6 * hover);
+    let fill = colors.fill.gamma_multiply(hover);
     ui.painter().rect_filled(rect, ROW / 2.0, fill);
     if response.has_focus() {
         let stroke = Stroke::new(2.0, colors.accent);

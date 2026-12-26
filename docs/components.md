@@ -20,7 +20,7 @@ ui.add(Avatar::new("Ferris Crab").size(48.0));
 
 ## Badge
 
-A small label for a status or a count: glass, accent, destructive or outline.
+A small label for a status or a count: neutral, accent, destructive or outline.
 [Source](../crates/ferriglass/src/components/badge.rs)
 
 ```rust
@@ -29,7 +29,8 @@ ui.add(Badge::new("New").variant(BadgeVariant::Accent));
 
 ## Button
 
-A capsule button: glass, prominent, destructive or ghost, in three sizes.
+A capsule button: glass, prominent, destructive or ghost, in three sizes. On a dialog or another glass
+surface it's flat. Keep prominent for the one main action.
 [Source](../crates/ferriglass/src/components/button.rs)
 
 ```rust
@@ -40,7 +41,7 @@ if ui.add(Button::new("Save").prominent().size(ButtonSize::Large)).clicked() {
 
 ## Card
 
-A panel with an optional title and description.
+A frosted panel for content, with an optional title and description.
 [Source](../crates/ferriglass/src/components/card.rs)
 
 ```rust

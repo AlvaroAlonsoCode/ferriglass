@@ -3,7 +3,9 @@
 </h1>
 
 Liquid glass components for [egui](https://github.com/emilk/egui). The glass blurs and bends
-whatever is really beneath it: text, images, other widgets, even other glass.
+whatever is really beneath it: text, images, other widgets, even other glass. The style follows
+[Apple's guidelines](https://developer.apple.com/design/human-interface-guidelines/materials): glass
+for controls and overlays, calmer surfaces for content, and text that stays readable on any background.
 
 ![The gallery in dark mode](examples/gallery/tests/snapshots/gallery_dark.png)
 
@@ -45,7 +47,8 @@ If you turn on multisampling or a depth buffer, use `install_with` with the same
 
 Avatar, Badge, Button, Card, Checkbox, Dialog, Dropdown menu, Input, Label, Popover, Select,
 Separator, Sheet, Sidebar, Skeleton, Slider, Switch, Tabs, Textarea, Toolbar and Tooltip. Each has a
-Cargo feature of the same name, all on by default. To build your own, start from `ferriglass::Glass`.
+Cargo feature of the same name, all on by default. To build your own, start from `ferriglass::Glass`,
+and use `Glass::is_under` to avoid putting glass on glass.
 
 ### Copy them into your app
 
@@ -71,6 +74,7 @@ Colours, sizes and materials live in `GlassTheme`:
 let mut theme = ferriglass::GlassTheme::default();
 theme.dark.accent = egui::Color32::from_rgb(222, 90, 40);
 theme.reduce_transparency = false; // true paints solid surfaces instead
+theme.increase_contrast = false; // true also adds outlines and stronger colours
 theme.apply(ctx);
 ```
 

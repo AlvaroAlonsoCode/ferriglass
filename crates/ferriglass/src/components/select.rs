@@ -3,7 +3,7 @@ use egui::{
 };
 
 use super::dropdown_menu::DropdownMenu;
-use crate::{Glass, GlassTheme};
+use crate::GlassTheme;
 
 /// A field that picks one value from a list.
 #[must_use = "call show"]
@@ -63,11 +63,14 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
             let hover = ui
                 .ctx()
                 .animate_bool(response.id.with("hover"), response.hovered());
-            let mut material = colors.regular.with_shadow(0.08);
-            material.highlight = (material.highlight + 0.35 * hover).min(1.0);
-            Glass::new(material)
-                .radius(height)
-                .paint(ui.painter(), rect);
+            let outline = Stroke::new(1.0, colors.track.lerp_to_gamma(colors.muted, hover));
+            ui.painter().rect(
+                rect,
+                height / 2.0,
+                colors.field,
+                outline,
+                StrokeKind::Inside,
+            );
             if response.has_focus() {
                 ui.painter().rect_stroke(
                     rect,

@@ -1,9 +1,11 @@
 use egui::{
     Color32, CornerRadius, Frame, InnerResponse, Margin, Painter, Rect, Shape, Stroke, StrokeKind,
-    Ui, epaint::RectShape,
+    Ui, UiBuilder, UiStackInfo, epaint::RectShape,
 };
 
 use crate::{GlassTheme, Material, render};
+
+const TAG: &str = "ferriglass";
 
 /// A glass surface. Components are built from it, and it also works as a plain container.
 #[derive(Clone, Copy, Debug)]
@@ -34,6 +36,18 @@ impl Glass {
         self
     }
 
+    /// Whether `ui` is inside a glass surface. Glass on top of glass is hard to read, so controls
+    /// there should paint a flat colour instead.
+    pub fn is_under(ui: &Ui) -> bool {
+        ui.stack().iter().any(|parent| parent.tags().contains(TAG))
+    }
+
+    /// Pass it to the builder of a `Ui` that you place on glass yourself, for [`Self::is_under`].
+    /// [`Self::show`] already does.
+    pub fn stack_info() -> UiStackInfo {
+        UiStackInfo::default().with_tag(TAG)
+    }
+
     /// Paint the glass at `rect`, over everything painted so far.
     pub fn paint(&self, painter: &Painter, rect: Rect) {
         painter.add(self.shape(painter, rect));
@@ -45,8 +59,15 @@ impl Glass {
         let theme = GlassTheme::get(ui.ctx());
         let text = theme.palette(ui.visuals().dark_mode).text;
         let result = Frame::NONE.inner_margin(self.inner_margin).show(ui, |ui| {
-            ui.visuals_mut().override_text_color = Some(text);
-            content(ui)
+            let mut builder = UiBuilder::new();
+            if self.material.is_glass() {
+                builder = builder.ui_stack_info(Self::stack_info());
+            }
+            ui.scope_builder(builder, |ui| {
+                ui.visuals_mut().override_text_color = Some(text);
+                content(ui)
+            })
+            .inner
         });
         let shape = self.shape(ui.painter(), result.response.rect);
         ui.painter().set(background, shape);
@@ -59,8 +80,9 @@ impl Glass {
         if painter.opacity() <= 0.0 || !rect.is_positive() {
             return Shape::Noop;
         }
-        let solid = GlassTheme::get(painter.ctx()).reduce_transparency;
-        if !solid
+        let theme = GlassTheme::get(painter.ctx());
+        if !theme.reduce_transparency
+            && !theme.increase_contrast
             && let Some(shape) = render::glass_shape(
                 painter.ctx(),
                 rect,
@@ -71,10 +93,10 @@ impl Glass {
         {
             return shape;
         }
-        self.fallback(rect, radius)
+        self.fallback(rect, radius, theme.increase_contrast)
     }
 
-    fn fallback(&self, rect: Rect, radius: f32) -> Shape {
+    fn fallback(&self, rect: Rect, radius: f32, outlined: bool) -> Shape {
         // Tint the solid colour too, so an accent button is still recognisable.
         let [r, g, b, a] = self.material.tint.to_srgba_unmultiplied();
         let fill = self
@@ -85,7 +107,10 @@ impl Glass {
             rect,
             CornerRadius::same(radius.round().min(255.0) as u8),
             fill,
-            Stroke::new(1.0, Color32::from_gray(128).gamma_multiply(0.35)),
+            Stroke::new(
+                1.0,
+                Color32::from_gray(128).gamma_multiply(if outlined { 1.0 } else { 0.35 }),
+            ),
             StrokeKind::Inside,
         )
         .into()

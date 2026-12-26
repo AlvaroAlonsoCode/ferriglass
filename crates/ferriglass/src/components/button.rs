@@ -24,7 +24,7 @@ pub enum ButtonSize {
     Large,
 }
 
-/// A capsule button.
+/// A capsule button. On a dialog or another glass surface it's a flat colour instead of glass.
 #[must_use = "add it with ui.add"]
 pub struct Button {
     text: WidgetText,
@@ -91,32 +91,37 @@ impl Widget for Button {
             let hover = ui
                 .ctx()
                 .animate_bool(response.id.with("hover"), response.hovered());
-            let press = ui.ctx().animate_bool_with_time(
+            let press = ui.ctx().animate_bool(
                 response.id.with("press"),
                 response.is_pointer_button_down_on(),
-                0.08,
             );
-            let (tint, text) = match self.variant {
-                ButtonVariant::Glass | ButtonVariant::Ghost => (colors.regular.tint, colors.text),
-                ButtonVariant::Prominent => (colors.accent.gamma_multiply(0.9), colors.on_accent),
-                ButtonVariant::Destructive => {
-                    (colors.destructive.gamma_multiply(0.9), colors.on_accent)
-                }
+            let (accent, text) = match self.variant {
+                ButtonVariant::Glass | ButtonVariant::Ghost => (None, colors.text),
+                ButtonVariant::Prominent => (Some(colors.accent), colors.on_accent),
+                ButtonVariant::Destructive => (Some(colors.destructive), colors.on_accent),
             };
-            let mut material = colors.regular.with_tint(tint);
+            let mut material = match accent {
+                Some(color) => colors.regular.accented(color),
+                None => colors.regular,
+            };
             material.highlight = (material.highlight + 0.35 * hover).min(1.0);
             material.blur *= 1.0 - 0.5 * press;
 
             let shape = rect.shrink(1.5 * press);
-            if self.variant != ButtonVariant::Ghost {
+            let ghost = self.variant == ButtonVariant::Ghost;
+            if ghost {
+                let fill = colors.fill.gamma_multiply(hover + 0.5 * press);
+                ui.painter().rect_filled(shape, height / 2.0, fill);
+            } else if Glass::is_under(ui) {
+                let fill =
+                    accent.unwrap_or(colors.fill.gamma_multiply(1.0 + 0.5 * hover + 0.5 * press));
+                ui.painter().rect_filled(shape, height / 2.0, fill);
+            } else {
                 Glass::new(material)
                     .radius(height)
                     .paint(ui.painter(), shape);
-            } else if hover > 0.0 {
-                let fill = colors.track.gamma_multiply(0.6 * hover);
-                ui.painter().rect_filled(shape, height / 2.0, fill);
             }
-            if self.variant != ButtonVariant::Ghost && hover > 0.0 {
+            if !ghost && hover > 0.0 {
                 let glow = Color32::from_white_alpha((16.0 * hover + 14.0 * press) as u8);
                 ui.painter().rect_filled(shape, height / 2.0, glow);
             }

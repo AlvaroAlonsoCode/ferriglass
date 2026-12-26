@@ -5,7 +5,9 @@
 mod common;
 
 use common::both_modes;
-use egui::{Popup, Vec2, vec2};
+use egui::{Popup, Theme, Vec2, vec2};
+use egui_kittest::{Harness, kittest::Queryable as _};
+use ferriglass::GlassTheme;
 use ferriglass::components::{
     button::{Button, ButtonSize},
     card::Card,
@@ -117,5 +119,38 @@ fn dialog() {
                     ui.add(Button::new("Delete").destructive());
                 });
             });
+    });
+}
+
+#[test]
+fn slider_held() {
+    let mut harness: Harness<'_> = common::builder([260.0, 70.0], Theme::Light).build_ui(|ui| {
+        common::busy_background(ui);
+        egui::Frame::NONE.inner_margin(20.0).show(ui, |ui| {
+            ui.add(Slider::new(&mut 0.4, 0.0..=1.0, "Volume"));
+        });
+    });
+    harness.run_steps(2);
+    let knob = harness.get_by_label("Volume").rect().center();
+    harness.drag_at(knob);
+    harness.run_steps(30);
+    harness.snapshot("slider_held");
+}
+
+#[test]
+fn increased_contrast() {
+    both_modes("increased_contrast", [460.0, 280.0], |ui| {
+        GlassTheme {
+            increase_contrast: true,
+            ..Default::default()
+        }
+        .apply(ui.ctx());
+        ui.spacing_mut().item_spacing.y = 12.0;
+        Tabs::new(&mut 0).tab(0, "Day").tab(1, "Week").show(ui);
+        ui.add(Input::new(&mut String::new(), "Search").hint("Search"));
+        Card::new()
+            .title("Weekend trip")
+            .description("Three nights by the sea")
+            .show(ui, |ui| ui.add(Button::new("Book now").prominent()));
     });
 }

@@ -15,7 +15,7 @@ struct Glass {
     shadow_blur: f32,
     opacity: f32,
     pixel: f32,
-    pad: vec2<f32>,
+    luma: vec2<f32>,
 };
 
 @group(0) @binding(0) var<uniform> glass: Glass;
@@ -108,8 +108,17 @@ fn shade(position: vec2<f32>) -> vec4<f32> {
         color = sample_backdrop(position - normal * bend);
     }
 
-    let luma = dot(color, vec3<f32>(0.2126, 0.7152, 0.0722));
-    color = clamp(mix(vec3<f32>(luma), color, glass.saturation), vec3<f32>(0.0), vec3<f32>(1.0));
+    let weights = vec3<f32>(0.2126, 0.7152, 0.0722);
+    color = mix(vec3<f32>(dot(color, weights)), color, glass.saturation);
+    color = clamp(color, vec3<f32>(0.0), vec3<f32>(1.0));
+    // Squeeze the brightness so text on top stays readable. Fading to black or white keeps the hue.
+    let luma = dot(color, weights);
+    let wanted = mix(glass.luma.x, glass.luma.y, luma);
+    if wanted < luma {
+        color *= wanted / luma;
+    } else if luma < 1.0 {
+        color = 1.0 - (1.0 - color) * (1.0 - wanted) / (1.0 - luma);
+    }
     color = mix(color, glass.tint.rgb, glass.tint.a);
 
     // Light from the top left, with a weaker bounce on the opposite rim.

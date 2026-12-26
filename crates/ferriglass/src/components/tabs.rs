@@ -5,7 +5,7 @@ use egui::{
 
 use crate::{Glass, GlassTheme};
 
-/// A segmented control with a glass thumb that slides to the selected tab.
+/// A segmented control with a thumb that slides to the selected tab.
 #[must_use = "call show"]
 pub struct Tabs<'a, T> {
     selected: &'a mut T,
@@ -57,9 +57,13 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
             )
         };
 
-        Glass::new(colors.regular)
-            .radius(height)
-            .paint(ui.painter(), rect);
+        if Glass::is_under(ui) {
+            ui.painter().rect_filled(rect, height / 2.0, colors.fill);
+        } else {
+            Glass::new(colors.regular)
+                .radius(height)
+                .paint(ui.painter(), rect);
+        }
 
         let mut focused = None;
         for (i, (value, label, _)) in tabs.iter().enumerate() {
@@ -77,24 +81,17 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
 
         if let Some(i) = tabs.iter().position(|t| t.0 == *self.selected) {
             // Animate the offset, not the position, so the thumb doesn't lag when scrolling.
+            let time = ui.style().animation_time * 2.0;
             let offset = ui
                 .ctx()
-                .animate_value_with_time(response.id, segment * i as f32, 0.18);
+                .animate_value_with_time(response.id, segment * i as f32, time);
             let thumb = tab_rect(0).translate(vec2(offset, 0.0));
-            let mut material = colors.clear.with_tint(colors.track).with_shadow(0.1);
-            material.shadow_blur = 5.0;
-            Glass::new(material)
-                .radius(height)
-                .paint(ui.painter(), thumb);
+            ui.painter()
+                .rect_filled(thumb, thumb.height() / 2.0, colors.fill);
         }
-        for (i, (value, _, galley)) in tabs.into_iter().enumerate() {
-            let color = if *self.selected == value {
-                colors.text
-            } else {
-                colors.muted
-            };
+        for (i, (_, _, galley)) in tabs.into_iter().enumerate() {
             let position = tab_rect(i).center() - galley.size() / 2.0;
-            ui.painter().galley(position, galley, color);
+            ui.painter().galley(position, galley, colors.text);
         }
         if let Some(rect) = focused {
             ui.painter().rect_stroke(

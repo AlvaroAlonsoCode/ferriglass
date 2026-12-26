@@ -98,8 +98,7 @@ fn row(ui: &mut Ui, text: &str, checked: Option<bool>, color: Color32) -> Respon
         None => WidgetInfo::labeled(Role::MenuItem, ui.is_enabled(), text),
     });
     if response.hovered() || response.has_focus() {
-        ui.painter()
-            .rect_filled(rect, 12.0, colors.track.gamma_multiply(0.8));
+        ui.painter().rect_filled(rect, 12.0, colors.fill);
     }
     if checked == Some(true) {
         let center = pos2(rect.left() + 18.0, rect.center().y);

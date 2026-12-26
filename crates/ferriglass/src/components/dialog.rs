@@ -46,7 +46,7 @@ impl<'a> Dialog<'a> {
             .show(ctx, |ui| {
                 let colors = GlassTheme::colors(ui);
                 Glass::new(colors.thick)
-                    .radius(theme.radius)
+                    .radius(theme.radius * 1.4)
                     .inner_margin(theme.padding * 1.2)
                     .show(ui, |ui| {
                         ui.set_width(self.width);

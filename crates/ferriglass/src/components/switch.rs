@@ -1,6 +1,6 @@
 use egui::{
-    Color32, Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, Widget, WidgetInfo, lerp, pos2,
-    vec2,
+    Color32, Rect, Response, Role, Sense, Shadow, Stroke, StrokeKind, Ui, Widget, WidgetInfo, lerp,
+    pos2, vec2,
 };
 
 use crate::{Glass, GlassTheme};
@@ -36,10 +36,9 @@ impl Widget for Switch<'_> {
 
         if ui.is_rect_visible(rect) {
             let t = ui.ctx().animate_bool_responsive(response.id, on);
-            let held = ui.ctx().animate_bool_with_time(
+            let held = ui.ctx().animate_bool(
                 response.id.with("held"),
                 response.is_pointer_button_down_on(),
-                0.12,
             );
             let radius = rect.height() / 2.0;
             let track = colors.track.lerp_to_gamma(colors.accent, t);
@@ -55,9 +54,22 @@ impl Widget for Switch<'_> {
                 .with_tint(Color32::from_rgba_unmultiplied(255, 255, 255, white));
             material.shadow_blur = 5.0;
             material.fallback = Color32::WHITE;
-            Glass::new(material)
-                .radius(radius)
-                .paint(ui.painter(), knob);
+            // Solid at rest; only a knob that is being moved is glass.
+            if held > 0.0 {
+                Glass::new(material)
+                    .radius(radius)
+                    .paint(ui.painter(), knob);
+            } else {
+                let shadow = Shadow {
+                    offset: [0, 1],
+                    blur: 5,
+                    spread: 0,
+                    color: Color32::from_black_alpha(60),
+                };
+                ui.painter().add(shadow.as_shape(knob, knob.height() / 2.0));
+                ui.painter()
+                    .rect_filled(knob, knob.height() / 2.0, Color32::WHITE);
+            }
 
             if response.has_focus() {
                 ui.painter().rect_stroke(

@@ -3,7 +3,7 @@ use egui::{
     vec2,
 };
 
-use crate::{Glass, GlassTheme};
+use crate::GlassTheme;
 
 /// A checkbox with its label. Clicking either one toggles it.
 #[must_use = "add it with ui.add"]
@@ -45,14 +45,10 @@ impl Widget for Checkbox<'_> {
             let t = ui.ctx().animate_bool_responsive(response.id, checked);
             let center = pos2(rect.left() + BOX / 2.0, rect.center().y);
             let square = Rect::from_center_size(center, Vec2::splat(BOX));
-            let tint = colors.regular.tint.lerp_to_gamma(colors.accent, t);
-            let mut material = colors.regular.with_tint(tint).with_shadow(0.1);
-            material.shadow_blur = 4.0;
-            Glass::new(material).radius(7.0).paint(ui.painter(), square);
-            // Glass alone is hard to spot on a plain background.
-            let outline = Stroke::new(1.0, colors.track.gamma_multiply(1.0 - t));
+            let fill = colors.field.lerp_to_gamma(colors.accent, t);
+            let outline = Stroke::new(1.0, colors.track.lerp_to_gamma(colors.accent, t));
             ui.painter()
-                .rect_stroke(square, 7.0, outline, StrokeKind::Inside);
+                .rect(square, 7.0, fill, outline, StrokeKind::Inside);
             if t > 0.0 {
                 let scale = 0.6 + 0.4 * t;
                 let points = [vec2(-4.5, 0.5), vec2(-1.5, 3.5), vec2(4.5, -3.5)];

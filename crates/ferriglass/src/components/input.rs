@@ -1,6 +1,8 @@
-use egui::{Frame, Id, Margin, Response, Shape, Stroke, StrokeKind, TextEdit, Ui, Widget};
+use egui::{
+    Frame, Id, Margin, Response, Shape, Stroke, StrokeKind, TextEdit, Ui, Widget, epaint::RectShape,
+};
 
-use crate::{Glass, GlassTheme};
+use crate::GlassTheme;
 
 /// A single-line text field.
 #[must_use = "add it with ui.add"]
@@ -77,13 +79,14 @@ impl Widget for Input<'_> {
             .accesskit_node_builder(response.id, |node| node.set_label(self.label));
 
         let rect = response.rect;
-        let glass = Glass::new(colors.regular.with_shadow(0.08)).radius(height);
-        let shape = glass.shape(ui.painter(), rect);
+        let radius = rect.height() / 2.0;
+        let outline = Stroke::new(1.0, colors.track);
+        let shape = RectShape::new(rect, radius, colors.field, outline, StrokeKind::Inside);
         ui.painter().set(background, shape);
         if response.has_focus() {
             ui.painter().rect_stroke(
                 rect,
-                rect.height() / 2.0,
+                radius,
                 Stroke::new(2.0, colors.accent),
                 StrokeKind::Outside,
             );

@@ -1,6 +1,8 @@
-use egui::{Frame, Id, Margin, Response, Shape, Stroke, StrokeKind, TextEdit, Ui, Widget};
+use egui::{
+    Frame, Id, Margin, Response, Shape, Stroke, StrokeKind, TextEdit, Ui, Widget, epaint::RectShape,
+};
 
-use crate::{Glass, GlassTheme};
+use crate::GlassTheme;
 
 /// A text field with several lines. It grows with its content.
 #[must_use = "add it with ui.add"]
@@ -72,13 +74,14 @@ impl Widget for Textarea<'_> {
             .accesskit_node_builder(response.id, |node| node.set_label(self.label));
 
         let rect = response.rect;
-        let glass = Glass::new(colors.regular.with_shadow(0.08)).radius(18.0);
-        let shape = glass.shape(ui.painter(), rect);
+        let radius = 18.0;
+        let outline = Stroke::new(1.0, colors.track);
+        let shape = RectShape::new(rect, radius, colors.field, outline, StrokeKind::Inside);
         ui.painter().set(background, shape);
         if response.has_focus() {
             let stroke = Stroke::new(2.0, colors.accent);
             ui.painter()
-                .rect_stroke(rect, 18.0, stroke, StrokeKind::Outside);
+                .rect_stroke(rect, radius, stroke, StrokeKind::Outside);
         }
         response
     }

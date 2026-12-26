@@ -2,7 +2,8 @@ use egui::{InnerResponse, RichText, Ui, WidgetText};
 
 use crate::{Glass, GlassTheme, Material};
 
-/// A glass panel with an optional title and description.
+/// A panel for content, with an optional title and description. It's frosted rather than liquid
+/// glass, which is best kept for controls and navigation.
 #[derive(Default)]
 #[must_use = "call show"]
 pub struct Card {
@@ -27,6 +28,7 @@ impl Card {
         self
     }
 
+    /// `Palette::thick` makes it liquid glass, for a panel that floats over the page.
     pub fn material(mut self, material: Material) -> Self {
         self.material = Some(material);
         self
@@ -41,7 +43,7 @@ impl Card {
     pub fn show<R>(self, ui: &mut Ui, content: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
         let theme = GlassTheme::get(ui.ctx());
         let colors = GlassTheme::colors(ui);
-        Glass::new(self.material.unwrap_or(colors.thick))
+        Glass::new(self.material.unwrap_or(colors.surface))
             .radius(theme.radius)
             .inner_margin(theme.padding)
             .show(ui, |ui| {

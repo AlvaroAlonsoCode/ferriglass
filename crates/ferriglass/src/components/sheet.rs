@@ -74,7 +74,7 @@ impl<'a> Sheet<'a> {
                 let colors = GlassTheme::colors(ui);
                 let height = ui.ctx().content_rect().height() - 2.0 * (MARGIN + padding);
                 Glass::new(colors.thick)
-                    .radius(theme.radius)
+                    .radius(theme.radius * 1.4)
                     .inner_margin(padding)
                     .show(ui, |ui| {
                         ui.set_width(self.width - 2.0 * padding);

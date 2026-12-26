@@ -1,8 +1,8 @@
 use std::ops::RangeInclusive;
 
 use egui::{
-    Color32, Key, Rect, Response, Sense, Stroke, StrokeKind, Ui, Widget, WidgetInfo, lerp, pos2,
-    remap_clamp, vec2,
+    Color32, Key, Rect, Response, Sense, Shadow, Stroke, StrokeKind, Ui, Widget, WidgetInfo, lerp,
+    pos2, remap_clamp, vec2,
 };
 
 use crate::{Glass, GlassTheme};
@@ -74,10 +74,9 @@ impl Widget for Slider<'_> {
             let filled = track.with_max_x(x);
             ui.painter().rect_filled(filled, 3.0, colors.accent);
 
-            let held = ui.ctx().animate_bool_with_time(
+            let held = ui.ctx().animate_bool(
                 response.id.with("held"),
                 response.is_pointer_button_down_on(),
-                0.12,
             );
             let knob = Rect::from_center_size(
                 pos2(x, rect.center().y),
@@ -89,9 +88,22 @@ impl Widget for Slider<'_> {
                 .with_tint(Color32::from_rgba_unmultiplied(255, 255, 255, white));
             material.shadow_blur = 5.0;
             material.fallback = Color32::WHITE;
-            Glass::new(material)
-                .radius(knob.height())
-                .paint(ui.painter(), knob);
+            // Solid at rest; only a knob that is being moved is glass.
+            if held > 0.0 {
+                Glass::new(material)
+                    .radius(knob.height())
+                    .paint(ui.painter(), knob);
+            } else {
+                let shadow = Shadow {
+                    offset: [0, 1],
+                    blur: 5,
+                    spread: 0,
+                    color: Color32::from_black_alpha(60),
+                };
+                ui.painter().add(shadow.as_shape(knob, knob.height() / 2.0));
+                ui.painter()
+                    .rect_filled(knob, knob.height() / 2.0, Color32::WHITE);
+            }
 
             if response.has_focus() {
                 ui.painter().rect_stroke(

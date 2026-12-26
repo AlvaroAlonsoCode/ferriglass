@@ -8,3 +8,4 @@ the [template](template.md) and mark the old one as superseded. Routine changes 
 2. [Glass by replaying shapes offscreen](0002-glass-rendering.md)
 3. [Support one egui version at a time](0003-egui-version-policy.md)
 4. [Update egui automatically](0004-automatic-updates.md)
+5. [Glass for controls, not for content](0005-where-glass-goes.md)

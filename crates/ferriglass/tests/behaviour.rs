@@ -8,6 +8,7 @@ use ferriglass::{
     Glass, GlassTheme,
     components::{
         button::Button,
+        card::Card,
         checkbox::Checkbox,
         dialog::Dialog,
         dropdown_menu::DropdownMenu,
@@ -21,6 +22,7 @@ use ferriglass::{
         switch::Switch,
         tabs::Tabs,
         textarea::Textarea,
+        toolbar::Toolbar,
         tooltip::tooltip,
     },
 };
@@ -53,6 +55,21 @@ fn glass_shows_the_content_beneath_it() {
         b > 180 && r < 60 && g < 60,
         "expected blue, got {r} {g} {b}"
     );
+}
+
+#[test]
+fn controls_know_when_they_are_on_glass() {
+    let mut harness: Harness<'_> = common::builder([400.0, 400.0], Theme::Light).build_ui(|ui| {
+        assert!(!Glass::is_under(ui));
+        // Cards are content, so glass buttons on them are fine.
+        Card::new().show(ui, |ui| assert!(!Glass::is_under(ui)));
+        Toolbar::new().show(ui, |ui| assert!(Glass::is_under(ui)));
+        Sidebar::new(&mut true).show(ui, |bar| assert!(Glass::is_under(bar.ui)));
+        Dialog::new(&mut true, "Delete?").show(ui.ctx(), |ui| {
+            Card::new().show(ui, |ui| assert!(Glass::is_under(ui)));
+        });
+    });
+    harness.run_steps(2);
 }
 
 #[test]
