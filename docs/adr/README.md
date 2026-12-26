@@ -1,0 +1,10 @@
+# Architecture decisions
+
+Each file records one decision and why it was made. To change a decision, add a new record from
+the [template](template.md) and mark the old one as superseded. Routine changes go in the
+[changelog](../../CHANGELOG.md) instead.
+
+1. [Components you can use or copy](0001-component-model.md)
+2. [Glass by replaying shapes offscreen](0002-glass-rendering.md)
+3. [Support one egui version at a time](0003-egui-version-policy.md)
+4. [Update egui automatically](0004-automatic-updates.md)
