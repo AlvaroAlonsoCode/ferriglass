@@ -1,13 +1,24 @@
 {
   "components": [
+    { "name": "avatar", "description": "Round picture or initials", "dependencies": [] },
+    { "name": "badge", "description": "Small label for a status or a count", "dependencies": [] },
     { "name": "button", "description": "Capsule button in four variants and three sizes", "dependencies": [] },
     { "name": "card", "description": "Panel with an optional title and description", "dependencies": [] },
+    { "name": "checkbox", "description": "Checkbox with its label", "dependencies": [] },
     { "name": "dialog", "description": "Modal window that dims the page", "dependencies": [] },
+    { "name": "dropdown_menu", "description": "List of actions that opens from a button", "dependencies": [] },
     { "name": "input", "description": "Single-line text field", "dependencies": [] },
+    { "name": "label", "description": "Caption, help and error text for a form field", "dependencies": [] },
     { "name": "popover", "description": "Floating panel opened by a trigger", "dependencies": [] },
+    { "name": "select", "description": "Field that picks one value from a list", "dependencies": ["dropdown_menu"] },
+    { "name": "separator", "description": "Thin line between groups of content", "dependencies": [] },
+    { "name": "sheet", "description": "Panel that slides in over the page", "dependencies": [] },
+    { "name": "sidebar", "description": "App navigation that collapses to icons", "dependencies": ["tooltip"] },
+    { "name": "skeleton", "description": "Pulsing placeholder while content loads", "dependencies": [] },
     { "name": "slider", "description": "Value slider with a glass knob", "dependencies": [] },
     { "name": "switch", "description": "On/off switch with a glass knob", "dependencies": [] },
     { "name": "tabs", "description": "Segmented control with a sliding thumb", "dependencies": [] },
+    { "name": "textarea", "description": "Text field with several lines", "dependencies": [] },
     { "name": "toolbar", "description": "Capsule that holds a row of controls", "dependencies": [] },
     { "name": "tooltip", "description": "Text bubble shown on hover", "dependencies": [] }
   ]

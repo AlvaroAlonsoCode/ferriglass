@@ -6,17 +6,36 @@ mod common;
 use std::{fs, path::Path};
 
 use egui::{
-    Align2, Color32, ColorImage, CornerRadius, FontId, Mesh, Popup, Rect, Shape, TextureOptions,
-    Theme, Ui, UiBuilder, Vec2, pos2, vec2,
+    Align2, Color32, ColorImage, CornerRadius, FontId, Popup, Rect, TextureOptions, Theme, Ui,
+    UiBuilder, Vec2, pos2, vec2,
 };
 use egui_kittest::{Harness, SnapshotOptions, SnapshotResults, kittest::Queryable as _};
 use ferriglass::components::{
-    button::Button, card::Card, dialog::Dialog, input::Input, popover::Popover, slider::Slider,
-    switch::Switch, tabs::Tabs, toolbar::Toolbar, tooltip::tooltip,
+    avatar::Avatar,
+    badge::{Badge, BadgeVariant},
+    button::Button,
+    card::Card,
+    checkbox::Checkbox,
+    dialog::Dialog,
+    dropdown_menu::DropdownMenu,
+    input::Input,
+    label::Label,
+    popover::Popover,
+    select::Select,
+    separator::Separator,
+    sheet::Sheet,
+    sidebar::{Sidebar, SidebarItem},
+    skeleton::Skeleton,
+    slider::Slider,
+    switch::Switch,
+    tabs::Tabs,
+    textarea::Textarea,
+    toolbar::Toolbar,
+    tooltip::tooltip,
 };
 
 const TILE: Vec2 = vec2(400.0, 210.0);
-const COLUMNS: usize = 2;
+const COLUMNS: usize = 3;
 const GAP: f32 = 24.0;
 const CAPTION: f32 = 30.0;
 
@@ -94,6 +113,113 @@ fn example(name: &str, ui: &mut Ui) {
         "tooltip" => centered(ui, [80.0, 76.0], |ui| {
             tooltip(&ui.add(Button::new("Share")), "Send a link");
         }),
+        "avatar" => centered(ui, [176.0, 48.0], |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 16.0;
+                for name in ["Ferris Crab", "Ada Lovelace", "Grace Hopper"] {
+                    ui.add(Avatar::new(name).size(48.0));
+                }
+            });
+        }),
+        "badge" => centered(ui, [236.0, 22.0], |ui| {
+            ui.horizontal(|ui| {
+                ui.add(Badge::new("Draft"));
+                ui.add(Badge::new("New").variant(BadgeVariant::Accent));
+                ui.add(Badge::new("Failed").variant(BadgeVariant::Destructive));
+                ui.add(Badge::new("v0.1").variant(BadgeVariant::Outline));
+            });
+        }),
+        "checkbox" => centered(ui, [130.0, 62.0], |ui| {
+            ui.add(Checkbox::new(&mut true, "Remember me"));
+            ui.add(Checkbox::new(&mut false, "Send updates"));
+        }),
+        "dropdown_menu" => centered(ui, [160.0, 156.0], |ui| {
+            let trigger = ui.add(Button::new("File"));
+            Popup::open_id(ui.ctx(), Popup::default_response_id(&trigger));
+            DropdownMenu::new(&trigger).show(|menu| {
+                menu.item("Rename");
+                menu.item("Duplicate");
+                menu.separator();
+                menu.destructive("Delete");
+            });
+        }),
+        "label" => centered(ui, [220.0, 84.0], |ui| {
+            Label::new("Email")
+                .required()
+                .help("We only use it to sign you in")
+                .show(ui, |ui| {
+                    ui.add(Input::new(&mut "ferris@example.com".to_owned(), "Email"))
+                });
+        }),
+        "select" => centered(ui, [200.0, 130.0], |ui| {
+            let id = ui.next_auto_id();
+            Popup::open_id(ui.ctx(), id.with("popup"));
+            Select::new(&mut 1, "Fruit")
+                .option(0, "Apple")
+                .option(1, "Pear")
+                .show(ui);
+        }),
+        "separator" => centered(ui, [240.0, 80.0], |ui| {
+            ui.visuals_mut().override_text_color = Some(ferriglass::GlassTheme::colors(ui).text);
+            ui.label("ferriglass");
+            ui.add(Separator::horizontal());
+            ui.horizontal(|ui| {
+                ui.label("Docs");
+                ui.add(Separator::vertical());
+                ui.label("Source");
+                ui.add(Separator::vertical());
+                ui.label("Decisions");
+            });
+        }),
+        "sheet" => {
+            Sheet::new(&mut true, "Filters")
+                .description("Choose what to show")
+                .width(230.0)
+                .show(ui.ctx(), |ui| {
+                    ui.add(Checkbox::new(&mut true, "Favourites"));
+                    ui.add(Checkbox::new(&mut false, "Archived"));
+                });
+        }
+        "sidebar" => {
+            Sidebar::new(&mut true).width(180.0).show(ui, |bar| {
+                bar.group("Library", |bar| {
+                    bar.item(SidebarItem::new("Home").icon("🏠").selected(true));
+                    bar.item(SidebarItem::new("Search").icon("🔍"));
+                    bar.item(SidebarItem::new("Inbox").icon("✉").badge("12"));
+                });
+            });
+            let rect = ui.available_rect_before_wrap();
+            ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {
+                Sidebar::new(&mut false)
+                    .id(egui::Id::unique("closed"))
+                    .show(ui, |bar| {
+                        for (icon, name) in [
+                            ("🏠", "Home"),
+                            ("🔍", "Search"),
+                            ("✉", "Inbox"),
+                            ("⚙", "Settings"),
+                        ] {
+                            bar.item(SidebarItem::new(name).icon(icon).selected(name == "Home"));
+                        }
+                    });
+            });
+        }
+        "skeleton" => centered(ui, [236.0, 56.0], |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 16.0;
+                ui.add(Skeleton::circle(56.0));
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 10.0;
+                    ui.add_space(6.0);
+                    ui.add(Skeleton::new([164.0, 16.0]));
+                    ui.add(Skeleton::new([110.0, 16.0]));
+                });
+            });
+        }),
+        "textarea" => centered(ui, [260.0, 84.0], |ui| {
+            let mut text = "Ferris swims sideways\nthrough the liquid glass.".to_owned();
+            ui.add(Textarea::new(&mut text, "Notes"));
+        }),
         other => panic!("add an example of `{other}` to the inventory"),
     }
 }
@@ -110,21 +236,16 @@ fn background(ui: &Ui, index: usize) {
         Color32::from_rgb(255, 189, 46),
         Color32::from_rgb(176, 82, 222),
     ];
+    // Flat shapes show the blur well and keep the image small.
     for (i, x) in [0.12, 0.5, 0.88].into_iter().enumerate() {
         let y = if (i + index).is_multiple_of(2) {
-            0.3
+            0.25
         } else {
-            0.75
+            0.8
         };
         let center = area.min + area.size() * vec2(x, y);
-        let mut mesh = Mesh::default();
-        mesh.colored_vertex(center, colors[(index + i) % colors.len()]);
-        for step in 0..48 {
-            let angle = step as f32 / 48.0 * std::f32::consts::TAU;
-            mesh.colored_vertex(center + 130.0 * Vec2::angled(angle), Color32::TRANSPARENT);
-            mesh.add_triangle(0, 1 + step, 1 + (step + 1) % 48);
-        }
-        ui.painter().add(Shape::mesh(mesh));
+        let color = colors[(index + i) % colors.len()];
+        ui.painter().circle_filled(center, 62.0, color);
     }
 }
 
@@ -155,7 +276,7 @@ fn inventory() {
     names.sort();
 
     let page = fs::read_to_string(root.join("../../docs/components.md")).unwrap();
-    let title = |name: &str| name[..1].to_uppercase() + &name[1..];
+    let title = |name: &str| name[..1].to_uppercase() + &name[1..].replace('_', " ");
     for name in &names {
         let heading = format!("\n## {}\n", title(name));
         assert!(
@@ -176,40 +297,42 @@ fn inventory() {
             .map(|(i, name)| (title(name), tile(name, i, theme)))
             .collect();
         let mut textures = Vec::new();
-        let mut harness: Harness<'_> = common::builder(size.into(), theme).build_ui(|ui| {
-            if textures.is_empty() {
-                textures = tiles
-                    .iter()
-                    .map(|(name, image)| {
-                        ui.ctx()
-                            .load_texture(name, image.clone(), TextureOptions::LINEAR)
-                    })
-                    .collect();
-            }
-            let dark = ui.visuals().dark_mode;
-            // GitHub's own page colours, so the image blends in.
-            let (page, ink) = if dark {
-                (Color32::from_rgb(13, 17, 23), Color32::from_gray(235))
-            } else {
-                (Color32::WHITE, Color32::from_gray(30))
-            };
-            ui.painter().rect_filled(ui.ctx().content_rect(), 0.0, page);
-            for (i, texture) in textures.iter().enumerate() {
-                let at = vec2((i % COLUMNS) as f32, (i / COLUMNS) as f32) * cell;
-                let min = pos2(GAP, GAP) + at;
-                ui.painter().text(
-                    min,
-                    Align2::LEFT_TOP,
-                    &tiles[i].0,
-                    FontId::proportional(17.0),
-                    ink,
-                );
-                let rect = Rect::from_min_size(min + vec2(0.0, CAPTION), TILE);
-                egui::Image::new((texture.id(), TILE))
-                    .corner_radius(CornerRadius::same(14))
-                    .paint_at(ui, rect);
-            }
-        });
+        let mut harness: Harness<'_> = common::builder(size.into(), theme)
+            .with_pixels_per_point(1.5)
+            .build_ui(|ui| {
+                if textures.is_empty() {
+                    textures = tiles
+                        .iter()
+                        .map(|(name, image)| {
+                            ui.ctx()
+                                .load_texture(name, image.clone(), TextureOptions::LINEAR)
+                        })
+                        .collect();
+                }
+                let dark = ui.visuals().dark_mode;
+                // GitHub's own page colours, so the image blends in.
+                let (page, ink) = if dark {
+                    (Color32::from_rgb(13, 17, 23), Color32::from_gray(235))
+                } else {
+                    (Color32::WHITE, Color32::from_gray(30))
+                };
+                ui.painter().rect_filled(ui.ctx().content_rect(), 0.0, page);
+                for (i, texture) in textures.iter().enumerate() {
+                    let at = vec2((i % COLUMNS) as f32, (i / COLUMNS) as f32) * cell;
+                    let min = pos2(GAP, GAP) + at;
+                    ui.painter().text(
+                        min,
+                        Align2::LEFT_TOP,
+                        &tiles[i].0,
+                        FontId::proportional(17.0),
+                        ink,
+                    );
+                    let rect = Rect::from_min_size(min + vec2(0.0, CAPTION), TILE);
+                    egui::Image::new((texture.id(), TILE))
+                        .corner_radius(CornerRadius::same(14))
+                        .paint_at(ui, rect);
+                }
+            });
         harness.run_steps(3);
         let mode = if theme == Theme::Dark {
             "dark"

@@ -10,8 +10,27 @@ macro_rules! sources {
 }
 
 const SOURCES: &[(&str, &str)] = sources![
-    "button", "card", "dialog", "input", "popover", "slider", "switch", "tabs", "toolbar",
-    "tooltip",
+    "avatar",
+    "badge",
+    "button",
+    "card",
+    "checkbox",
+    "dialog",
+    "dropdown_menu",
+    "input",
+    "label",
+    "popover",
+    "select",
+    "separator",
+    "sheet",
+    "sidebar",
+    "skeleton",
+    "slider",
+    "switch",
+    "tabs",
+    "textarea",
+    "toolbar",
+    "tooltip"
 ];
 
 #[derive(Deserialize)]
@@ -50,6 +69,8 @@ impl Registry {
         let mut queue = names.to_vec();
         let mut seen = BTreeSet::new();
         while let Some(name) = queue.pop() {
+            // shadcn writes these names with a hyphen.
+            let name = name.replace('-', "_");
             if !seen.insert(name.clone()) {
                 continue;
             }
@@ -90,6 +111,31 @@ mod tests {
         assert_eq!(embedded, on_disk);
         let names: Vec<_> = listed.into_iter().collect();
         assert_eq!(registry.resolve(&names).unwrap().len(), names.len());
+    }
+
+    #[test]
+    fn dependencies_match_the_code() {
+        let manifest = include_str!("../../ferriglass/Cargo.toml");
+        for component in Registry::load().components {
+            let source = component.source();
+            let mut used: Vec<_> = source
+                .split("super::")
+                .skip(1)
+                .map(|rest| rest.split("::").next().unwrap().to_owned())
+                .collect();
+            used.sort();
+            used.dedup();
+            assert_eq!(component.dependencies, used, "{}", component.name);
+            let feature = format!("\n{} = {:?}\n", component.name, component.dependencies);
+            assert!(manifest.contains(&feature), "feature `{}`", component.name);
+        }
+    }
+
+    #[test]
+    fn names_can_have_hyphens() {
+        let registry = Registry::load();
+        let found = registry.resolve(&["dropdown-menu".into()]).unwrap();
+        assert_eq!(found[0].name, "dropdown_menu");
     }
 
     #[test]

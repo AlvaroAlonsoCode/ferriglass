@@ -53,7 +53,7 @@ fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
         Command::List => {
             for component in &registry.components {
-                println!("{:<10} {}", component.name, component.description);
+                println!("{:<14} {}", component.name, component.description);
             }
             Ok(())
         }

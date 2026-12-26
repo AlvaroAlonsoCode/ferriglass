@@ -43,7 +43,10 @@ pub struct Palette {
     pub muted: Color32,
     pub accent: Color32,
     pub on_accent: Color32,
+    /// Fill of a destructive control.
     pub destructive: Color32,
+    /// Red text directly on glass, such as an error message.
+    pub destructive_text: Color32,
     /// Unfilled parts of a control, such as a slider track.
     pub track: Color32,
     /// Dims the page behind a dialog.
@@ -116,6 +119,7 @@ impl Default for GlassTheme {
                 accent: Color32::from_rgb(0, 102, 224),
                 on_accent: Color32::WHITE,
                 destructive: Color32::from_rgb(204, 32, 44),
+                destructive_text: Color32::from_rgb(176, 20, 34),
                 track: Color32::from_rgba_unmultiplied(90, 96, 112, 90),
                 scrim: Color32::from_black_alpha(50),
                 regular: light,
@@ -128,6 +132,7 @@ impl Default for GlassTheme {
                 accent: Color32::from_rgb(20, 112, 235),
                 on_accent: Color32::WHITE,
                 destructive: Color32::from_rgb(214, 48, 58),
+                destructive_text: Color32::from_rgb(255, 158, 158),
                 track: Color32::from_rgba_unmultiplied(200, 206, 224, 70),
                 scrim: Color32::from_black_alpha(110),
                 regular: dark,

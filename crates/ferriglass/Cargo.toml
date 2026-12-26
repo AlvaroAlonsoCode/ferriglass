@@ -10,15 +10,48 @@ publish.workspace = true
 
 [features]
 default = ["all"]
-all = ["button", "card", "dialog", "input", "popover", "slider", "switch", "tabs", "toolbar", "tooltip"]
+all = [
+    "avatar",
+    "badge",
+    "button",
+    "card",
+    "checkbox",
+    "dialog",
+    "dropdown_menu",
+    "input",
+    "label",
+    "popover",
+    "select",
+    "separator",
+    "sheet",
+    "sidebar",
+    "skeleton",
+    "slider",
+    "switch",
+    "tabs",
+    "textarea",
+    "toolbar",
+    "tooltip",
+]
+avatar = []
+badge = []
 button = []
 card = []
+checkbox = []
 dialog = []
+dropdown_menu = []
 input = []
+label = []
 popover = []
+select = ["dropdown_menu"]
+separator = []
+sheet = []
+sidebar = ["tooltip"]
+skeleton = []
 slider = []
 switch = []
 tabs = []
+textarea = []
 toolbar = []
 tooltip = []
 
@@ -27,7 +60,7 @@ egui.workspace = true
 egui-wgpu.workspace = true
 
 [dev-dependencies]
-egui = { workspace = true, features = ["default_fonts"] }
+egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 egui_kittest.workspace = true
 
 [lints]

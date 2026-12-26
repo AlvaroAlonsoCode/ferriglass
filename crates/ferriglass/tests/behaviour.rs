@@ -7,8 +7,21 @@ use egui_kittest::{Harness, kittest::Queryable as _};
 use ferriglass::{
     Glass, GlassTheme,
     components::{
-        button::Button, dialog::Dialog, input::Input, popover::Popover, slider::Slider,
-        switch::Switch, tabs::Tabs, tooltip::tooltip,
+        button::Button,
+        checkbox::Checkbox,
+        dialog::Dialog,
+        dropdown_menu::DropdownMenu,
+        input::Input,
+        label::Label,
+        popover::Popover,
+        select::Select,
+        sheet::Sheet,
+        sidebar::{Sidebar, SidebarCollapse, SidebarItem, sidebar_trigger},
+        slider::Slider,
+        switch::Switch,
+        tabs::Tabs,
+        textarea::Textarea,
+        tooltip::tooltip,
     },
 };
 
@@ -180,4 +193,207 @@ fn tooltip_appears_on_hover() {
     harness.get_by_label("Share").hover();
     harness.run_steps(120);
     harness.get_by_label("Send a link");
+}
+
+#[test]
+fn checkbox_toggles_from_its_label() {
+    let mut harness = Harness::new_ui_state(
+        |ui, on| {
+            ui.add(Checkbox::new(on, "Remember me"));
+        },
+        false,
+    );
+    harness.get_by_label("Remember me").click();
+    harness.run();
+    assert!(*harness.state());
+}
+
+#[test]
+fn select_picks_an_option_and_closes() {
+    let mut harness = Harness::new_ui_state(
+        |ui, fruit| {
+            Select::new(fruit, "Fruit")
+                .option(0, "Apple")
+                .option(1, "Pear")
+                .show(ui);
+        },
+        0,
+    );
+    harness.get_by_label("Fruit").click();
+    harness.run();
+    harness.get_by_label("Pear").click();
+    harness.run();
+    assert_eq!(*harness.state(), 1);
+    assert!(harness.query_by_label("Pear").is_none());
+}
+
+#[test]
+fn dropdown_menu_reports_the_click() {
+    let deleted = Cell::new(false);
+    let mut harness = Harness::new_ui(|ui| {
+        let trigger = ui.add(Button::new("File"));
+        DropdownMenu::new(&trigger).show(|menu| {
+            menu.item("Rename");
+            menu.separator();
+            if menu.destructive("Delete").clicked() {
+                deleted.set(true);
+            }
+        });
+    });
+    harness.get_by_label("File").click();
+    harness.run();
+    harness.get_by_label("Delete").click();
+    harness.run();
+    assert!(deleted.get());
+    assert!(harness.query_by_label("Rename").is_none());
+}
+
+#[test]
+fn label_focuses_its_field() {
+    let text = RefCell::new(String::new());
+    let mut harness = Harness::new_ui(|ui| {
+        Label::new("Email address")
+            .show(ui, |ui| ui.add(Input::new(&mut text.borrow_mut(), "Email")));
+    });
+    harness
+        .get_by_role_and_label(egui::Role::Label, "Email address")
+        .click();
+    harness.run();
+    assert!(harness.get_by_role(egui::Role::TextInput).is_focused());
+}
+
+#[test]
+fn textarea_keeps_line_breaks() {
+    let text = RefCell::new(String::new());
+    let mut harness = Harness::new_ui(|ui| {
+        ui.add(Textarea::new(&mut text.borrow_mut(), "Notes"));
+    });
+    harness.get_by_label("Notes").focus();
+    harness.run();
+    harness.get_by_label("Notes").type_text("one");
+    harness.key_press(Key::Enter);
+    harness.run();
+    harness.get_by_label("Notes").type_text("two");
+    harness.run();
+    assert_eq!(*text.borrow(), "one\ntwo");
+}
+
+#[test]
+fn sheet_opens_and_closes_on_escape() {
+    let mut harness = Harness::new_ui_state(
+        |ui, open| {
+            Sheet::new(open, "Filters").show(ui.ctx(), |ui| ui.label("Only favourites"));
+        },
+        false,
+    );
+    harness.run();
+    assert!(harness.query_by_label("Only favourites").is_none());
+    *harness.state_mut() = true;
+    harness.run();
+    harness.get_by_label("Only favourites");
+    harness.key_press(Key::Escape);
+    harness.run();
+    assert!(!*harness.state());
+    assert!(harness.query_by_label("Only favourites").is_none());
+}
+
+struct Nav {
+    open: bool,
+    collapse: SidebarCollapse,
+    picked: &'static str,
+    page_left: f32,
+    footer: Rect,
+}
+
+/// Space the test harness leaves around the page.
+const EDGE: f32 = 8.0;
+
+fn nav(collapse: SidebarCollapse) -> Harness<'static, Nav> {
+    Harness::builder().with_size([700.0, 400.0]).build_ui_state(
+        |ui, nav| {
+            let mut picked = None;
+            Sidebar::new(&mut nav.open)
+                .collapse(nav.collapse)
+                .show(ui, |bar| {
+                    bar.content(|bar| {
+                        bar.group("Library", |bar| {
+                            for name in ["Photos", "Albums"] {
+                                if bar.item(SidebarItem::new(name).icon("★")).clicked() {
+                                    picked = Some(name);
+                                }
+                            }
+                            bar.submenu(SidebarItem::new("Shared"), |bar| {
+                                bar.item(SidebarItem::new("Family"));
+                            });
+                        });
+                    });
+                    nav.footer = bar.footer(|bar| bar.item(SidebarItem::new("Account")).rect);
+                });
+            nav.picked = picked.unwrap_or(nav.picked);
+            nav.page_left = ui.available_rect_before_wrap().left();
+            sidebar_trigger(ui, &mut nav.open);
+        },
+        Nav {
+            open: true,
+            collapse,
+            picked: "",
+            page_left: 0.0,
+            footer: Rect::NOTHING,
+        },
+    )
+}
+
+#[test]
+fn sidebar_navigates_and_collapses_to_icons() {
+    let mut harness = nav(SidebarCollapse::Icons);
+    harness.run();
+    assert_eq!(harness.state().page_left, EDGE + 260.0);
+    let footer = harness.state().footer;
+    assert!(
+        footer.bottom() > 370.0 && footer.bottom() <= 380.0,
+        "{footer}"
+    );
+    harness.get_by_label("Albums").click();
+    harness.run();
+    assert_eq!(harness.state().picked, "Albums");
+
+    harness.get_by_label("Toggle sidebar").click();
+    harness.run();
+    assert_eq!(harness.state().page_left, EDGE + 76.0);
+    assert!(harness.query_by_label("Family").is_none());
+    harness.get_by_label("Photos").click();
+    harness.run();
+    assert_eq!(harness.state().picked, "Photos");
+}
+
+#[test]
+fn sidebar_submenus_fold() {
+    let mut harness = nav(SidebarCollapse::Icons);
+    harness.run();
+    harness.get_by_label("Family");
+    harness.get_by_label("Shared").click();
+    harness.run();
+    assert!(harness.query_by_label("Family").is_none());
+}
+
+#[test]
+fn sidebar_shortcut_hides_it() {
+    let mut harness = nav(SidebarCollapse::Offcanvas);
+    harness.run();
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, Key::B);
+    harness.run();
+    assert_eq!(harness.state().page_left, EDGE);
+    assert!(harness.query_by_label("Photos").is_none());
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, Key::B);
+    harness.run();
+    harness.get_by_label("Photos");
+}
+
+#[test]
+fn sidebar_that_never_collapses_ignores_the_shortcut() {
+    let mut harness = nav(SidebarCollapse::Never);
+    harness.run();
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, Key::B);
+    harness.run();
+    assert_eq!(harness.state().page_left, EDGE + 260.0);
 }
