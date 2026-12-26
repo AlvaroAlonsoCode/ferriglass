@@ -56,4 +56,6 @@ jobs:
         if: failure() && runner.os == 'macOS'
         with:
           name: screenshots
-          path: "**/tests/snapshots/*"
+          path: |
+            **/tests/snapshots/*
+            docs/images/*

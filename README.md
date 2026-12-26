@@ -39,6 +39,8 @@ If you turn on multisampling or a depth buffer, use `install_with` with the same
 
 ## Components
 
+**[See them all, with images and examples](docs/components.md).**
+
 Button, Card, Dialog, Input, Popover, Slider, Switch, Tabs, Toolbar and Tooltip. Each has a Cargo
 feature of the same name, all on by default. To build your own, start from `ferriglass::Glass`.
 
@@ -77,7 +79,8 @@ theme.apply(ctx);
 ## Development
 
 `cargo test --workspace` runs everything. Screenshots are only compared on macOS; after a visual
-change, regenerate them with `UPDATE_SNAPSHOTS=1 cargo test --workspace` and check the result.
+change, regenerate them with `UPDATE_SNAPSHOTS=1 cargo test --workspace` and check the result. That
+also redraws the image in the component overview.
 
 Decisions are recorded in [docs/adr](docs/adr/README.md). egui updates [arrive on their
 own](docs/adr/0004-automatic-updates.md).
