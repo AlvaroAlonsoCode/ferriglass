@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 eframe.workspace = true
+egui = { workspace = true, features = ["monochrome_emoji_fonts"] }
 ferriglass.workspace = true
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]

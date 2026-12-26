@@ -2,11 +2,30 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/components_dark.png">
-  <img alt="All ten components, each over a colourful background" src="images/components_light.png">
+  <img alt="All the components, each over a colourful background" src="images/components_light.png">
 </picture>
 
-Each one is a single file. Use it from the crate, or copy it into your app with
+Each one is a single file, and they follow [shadcn/ui](https://ui.shadcn.com) where it makes sense
+in egui. Use it from the crate, or copy it into your app with
 `ferriglass add <name>`. The examples below assume a `ui: &mut egui::Ui`.
+
+## Avatar
+
+A round picture, or initials on a colour that depends on the name.
+[Source](../crates/ferriglass/src/components/avatar.rs)
+
+```rust
+ui.add(Avatar::new("Ferris Crab").size(48.0));
+```
+
+## Badge
+
+A small label for a status or a count: glass, accent, destructive or outline.
+[Source](../crates/ferriglass/src/components/badge.rs)
+
+```rust
+ui.add(Badge::new("New").variant(BadgeVariant::Accent));
+```
 
 ## Button
 
@@ -31,6 +50,15 @@ Card::new()
     .show(ui, |ui| ui.label("From €240"));
 ```
 
+## Checkbox
+
+A checkbox with its label. Clicking either one toggles it.
+[Source](../crates/ferriglass/src/components/checkbox.rs)
+
+```rust
+ui.add(Checkbox::new(&mut self.remember, "Remember me"));
+```
+
 ## Dialog
 
 A modal window that dims the page. Escape or a click outside closes it.
@@ -44,6 +72,22 @@ Dialog::new(&mut self.confirm, "Delete this photo?").show(ui.ctx(), |ui| {
 });
 ```
 
+## Dropdown menu
+
+A list of actions that opens from a button and closes after a choice.
+[Source](../crates/ferriglass/src/components/dropdown_menu.rs)
+
+```rust
+let file = ui.add(Button::new("File"));
+DropdownMenu::new(&file).show(|menu| {
+    if menu.item("Rename").clicked() {
+        // ...
+    }
+    menu.separator();
+    menu.destructive("Delete");
+});
+```
+
 ## Input
 
 A single-line text field, with an optional hint and password mode.
@@ -51,6 +95,17 @@ A single-line text field, with an optional hint and password mode.
 
 ```rust
 ui.add(Input::new(&mut self.name, "Name").hint("Your name"));
+```
+
+## Label
+
+A caption for a form field, with an optional help or error text. Clicking it focuses the field.
+[Source](../crates/ferriglass/src/components/label.rs)
+
+```rust
+Label::new("Email").required().help("We only use it to sign you in").show(ui, |ui| {
+    ui.add(Input::new(&mut self.email, "Email"))
+});
 ```
 
 ## Popover
@@ -61,6 +116,82 @@ A floating panel that opens when its trigger is clicked.
 ```rust
 let trigger = ui.add(Button::new("Options"));
 Popover::new(&trigger).show(|ui| ui.label("Sort by name"));
+```
+
+## Select
+
+A field that picks one value from a list.
+[Source](../crates/ferriglass/src/components/select.rs)
+
+```rust
+Select::new(&mut self.sort, "Sort by")
+    .option(Sort::Name, "Name")
+    .option(Sort::Date, "Date")
+    .show(ui);
+```
+
+## Separator
+
+A thin line between groups of content, horizontal or vertical.
+[Source](../crates/ferriglass/src/components/separator.rs)
+
+```rust
+ui.add(Separator::horizontal());
+```
+
+## Sheet
+
+A panel that slides in over the page from the left or right. Call it every frame, also while
+closed, so it can animate.
+[Source](../crates/ferriglass/src/components/sheet.rs)
+
+```rust
+Sheet::new(&mut self.filters, "Filters").show(ui.ctx(), |ui| {
+    ui.add(Checkbox::new(&mut self.favourites, "Favourites"));
+});
+```
+
+## Sidebar
+
+App navigation with a header, scrolling groups, submenus and a footer. It closes to a strip of icons
+or slides away, from either side of the window, floating or docked. Cmd+B or Ctrl+B toggles it.
+[Source](../crates/ferriglass/src/components/sidebar.rs)
+
+```rust
+// Paint the page's background first, so the glass has something behind it.
+Sidebar::new(&mut self.sidebar)
+    .collapse(SidebarCollapse::Icons)
+    .show(ui, |bar| {
+        bar.content(|bar| {
+            bar.group("Library", |bar| {
+                let home = SidebarItem::new("Home").icon("🏠").selected(self.page == Page::Home);
+                if bar.item(home).clicked() {
+                    self.page = Page::Home;
+                }
+                bar.item(SidebarItem::new("Inbox").icon("✉").badge("12"));
+                bar.submenu(SidebarItem::new("Shared").icon("👥"), |bar| {
+                    bar.item(SidebarItem::new("Family"));
+                });
+            });
+        });
+        bar.footer(|bar| bar.item(SidebarItem::new("Settings").icon("⚙")));
+    });
+
+// The rest of the page, laid out next to it:
+sidebar_trigger(ui, &mut self.sidebar);
+```
+
+Icons are characters from any font you install, such as an icon font. For the emoji above in the
+theme's own colours, turn on egui's `monochrome_emoji_fonts` feature.
+
+## Skeleton
+
+A pulsing placeholder for content that is still loading.
+[Source](../crates/ferriglass/src/components/skeleton.rs)
+
+```rust
+ui.add(Skeleton::circle(40.0));
+ui.add(Skeleton::new([160.0, 14.0]));
 ```
 
 ## Slider
@@ -91,6 +222,15 @@ Tabs::new(&mut self.range)
     .tab(Range::Day, "Day")
     .tab(Range::Week, "Week")
     .show(ui);
+```
+
+## Textarea
+
+A text field with several lines that grows with its content.
+[Source](../crates/ferriglass/src/components/textarea.rs)
+
+```rust
+ui.add(Textarea::new(&mut self.notes, "Notes").rows(4));
 ```
 
 ## Toolbar

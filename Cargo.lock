@@ -1286,6 +1286,7 @@ name = "gallery"
 version = "0.1.0"
 dependencies = [
  "eframe",
+ "egui",
  "egui_kittest",
  "ferriglass",
 ]

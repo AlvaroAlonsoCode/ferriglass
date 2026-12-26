@@ -6,14 +6,25 @@ use eframe::egui::{
 use ferriglass::{
     GlassTheme,
     components::{
-        button::{Button, ButtonSize},
+        avatar::Avatar,
+        badge::{Badge, BadgeVariant},
+        button::Button,
         card::Card,
+        checkbox::Checkbox,
         dialog::Dialog,
+        dropdown_menu::DropdownMenu,
         input::Input,
+        label::Label,
         popover::Popover,
+        select::Select,
+        separator::Separator,
+        sheet::Sheet,
+        sidebar::{Sidebar, SidebarItem, sidebar_trigger},
+        skeleton::Skeleton,
         slider::Slider,
         switch::Switch,
         tabs::Tabs,
+        textarea::Textarea,
         toolbar::Toolbar,
         tooltip::tooltip,
     },
@@ -28,11 +39,17 @@ enum Background {
 
 struct Gallery {
     background: Background,
+    sidebar: bool,
     animate: bool,
     solid: bool,
     dialog: bool,
+    sheet: bool,
     volume: f32,
     name: String,
+    notes: String,
+    role: usize,
+    range: usize,
+    updates: bool,
     time: f32,
 }
 
@@ -56,9 +73,19 @@ impl eframe::App for Gallery {
             ui.ctx().request_repaint();
         }
         self.paint_background(ui);
+        self.sidebar(ui);
         self.toolbar(ui);
-        self.controls(ui);
+        self.form(ui);
         self.actions(ui);
+        Sheet::new(&mut self.sheet, "Filters")
+            .description("Choose what to show")
+            .show(ui.ctx(), |ui| {
+                ui.add(Checkbox::new(&mut self.updates, "Only updates"));
+                ui.add_space(8.0);
+                if ui.add(Button::new("Done").prominent()).clicked() {
+                    ui.close();
+                }
+            });
         Dialog::new(&mut self.dialog, "Delete this photo?")
             .description("You can't undo this.")
             .show(ui.ctx(), |ui| {
@@ -80,36 +107,83 @@ impl Gallery {
         }
         Self {
             background: Background::Orbs,
+            sidebar: true,
             animate: true,
             solid: false,
             dialog: false,
+            sheet: false,
             volume: 0.4,
             name: String::new(),
+            notes: String::new(),
+            role: 0,
+            range: 1,
+            updates: true,
             time: 0.0,
         }
     }
 
-    fn toolbar(&mut self, ui: &Ui) {
-        Area::new(Id::unique("toolbar"))
-            .anchor(Align2::CENTER_TOP, vec2(0.0, 20.0))
-            .show(ui.ctx(), |ui| {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 16.0;
-                    Tabs::new(&mut self.background)
-                        .tab(Background::Orbs, "Orbs")
-                        .tab(Background::Stripes, "Stripes")
-                        .tab(Background::Text, "Text")
-                        .show(ui);
-                    Toolbar::new().show(ui, |ui| {
-                        let dark = ui.visuals().dark_mode;
-                        let mode = ui.add(Button::new(if dark { "Light" } else { "Dark" }).ghost());
-                        tooltip(&mode, "Switch between light and dark");
-                        if mode.clicked() {
-                            ui.ctx()
-                                .set_theme(if dark { Theme::Light } else { Theme::Dark });
+    fn sidebar(&mut self, ui: &mut Ui) {
+        Sidebar::new(&mut self.sidebar).show(ui, |bar| {
+            bar.content(|bar| {
+                bar.group("Background", |bar| {
+                    for (value, icon, name) in [
+                        (Background::Orbs, "🎨", "Orbs"),
+                        (Background::Stripes, "📊", "Stripes"),
+                        (Background::Text, "📖", "Text"),
+                    ] {
+                        let selected = self.background == value;
+                        let item = SidebarItem::new(name).icon(icon).selected(selected);
+                        if bar.item(item).clicked() {
+                            self.background = value;
                         }
-                        let options = ui.add(Button::new("Options").ghost());
-                        Popover::new(&options).show(|ui| self.options(ui));
+                    }
+                });
+                bar.group("Overlays", |bar| {
+                    bar.submenu(SidebarItem::new("Open").icon("🗖"), |bar| {
+                        if bar.item(SidebarItem::new("Dialog")).clicked() {
+                            self.dialog = true;
+                        }
+                        if bar.item(SidebarItem::new("Sheet")).clicked() {
+                            self.sheet = true;
+                        }
+                    });
+                    bar.item(SidebarItem::new("Inbox").icon("✉").badge("12"));
+                });
+            });
+            bar.footer(|bar| {
+                bar.ui.horizontal(|ui| {
+                    ui.add(Avatar::new("Ferris Crab"));
+                    ui.label("Ferris");
+                });
+            });
+        });
+    }
+
+    fn toolbar(&mut self, ui: &mut Ui) {
+        let page = ui.available_rect_before_wrap();
+        Area::new(Id::unique("toolbar"))
+            .fixed_pos(page.min + vec2(20.0, 14.0))
+            .show(ui.ctx(), |ui| {
+                Toolbar::new().show(ui, |ui| {
+                    sidebar_trigger(ui, &mut self.sidebar);
+                    ui.add(Separator::vertical());
+                    let dark = ui.visuals().dark_mode;
+                    let mode = ui.add(Button::new(if dark { "Light" } else { "Dark" }).ghost());
+                    tooltip(&mode, "Switch between light and dark");
+                    if mode.clicked() {
+                        ui.ctx()
+                            .set_theme(if dark { Theme::Light } else { Theme::Dark });
+                    }
+                    let options = ui.add(Button::new("Options").ghost());
+                    Popover::new(&options).show(|ui| self.options(ui));
+                    let file = ui.add(Button::new("File").ghost());
+                    DropdownMenu::new(&file).show(|menu| {
+                        menu.item("Rename");
+                        menu.item("Duplicate");
+                        menu.separator();
+                        if menu.destructive("Delete…").clicked() {
+                            self.dialog = true;
+                        }
                     });
                 });
             });
@@ -133,49 +207,85 @@ impl Gallery {
         });
     }
 
-    fn controls(&mut self, ui: &Ui) {
-        Area::new(Id::unique("controls"))
-            .default_pos([90.0, 160.0])
+    fn form(&mut self, ui: &Ui) {
+        Area::new(Id::unique("form"))
+            .default_pos([290.0, 96.0])
+            .default_width(320.0)
             .movable(true)
             .show(ui.ctx(), |ui| {
                 Card::new()
-                    .title("Controls")
+                    .title("Profile")
                     .description("Drag this card around")
-                    .width(320.0)
+                    .width(280.0)
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 14.0;
-                        ui.add(
-                            Input::new(&mut self.name, "Name")
-                                .hint("Your name")
-                                .width(280.0),
-                        );
-                        ui.horizontal(|ui| {
-                            ui.add(Slider::new(&mut self.volume, 0.0..=1.0, "Volume").width(240.0));
-                            ui.label(format!("{:.0}%", self.volume * 100.0));
+                        Label::new("Name").required().show(ui, |ui| {
+                            ui.add(
+                                Input::new(&mut self.name, "Name")
+                                    .hint("Your name")
+                                    .width(280.0),
+                            )
                         });
-                        ui.horizontal(|ui| {
-                            ui.add(Switch::new(&mut self.animate, "Animate"));
-                            ui.label("Animate");
+                        Label::new("Role").show(ui, |ui| {
+                            Select::new(&mut self.role, "Role")
+                                .option(0, "Designer")
+                                .option(1, "Engineer")
+                                .option(2, "Crab")
+                                .width(280.0)
+                                .show(ui)
                         });
+                        Label::new("Notes")
+                            .help("Only you can see this")
+                            .show(ui, |ui| {
+                                ui.add(Textarea::new(&mut self.notes, "Notes").width(280.0))
+                            });
+                        ui.add(Checkbox::new(&mut self.updates, "Send me updates"));
+                        ui.add(Button::new("Save").prominent());
                     });
             });
     }
 
     fn actions(&mut self, ui: &Ui) {
         Area::new(Id::unique("actions"))
-            .default_pos([560.0, 260.0])
+            .default_pos([660.0, 150.0])
+            .default_width(310.0)
             .movable(true)
             .show(ui.ctx(), |ui| {
-                Card::new().title("Actions").width(300.0).show(ui, |ui| {
-                    ui.spacing_mut().item_spacing = Vec2::splat(12.0);
+                Card::new().title("Activity").width(270.0).show(ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 16.0;
+                    Tabs::new(&mut self.range)
+                        .tab(0, "Day")
+                        .tab(1, "Week")
+                        .tab(2, "Month")
+                        .show(ui);
                     ui.horizontal(|ui| {
-                        ui.add(Button::new("Glass"));
-                        ui.add(Button::new("Prominent").prominent());
+                        ui.add(Badge::new("New").variant(BadgeVariant::Accent));
+                        ui.add(Badge::new("Draft"));
+                        ui.add(Badge::new("v0.1").variant(BadgeVariant::Outline));
                     });
-                    let delete = Button::new("Delete…").destructive().size(ButtonSize::Large);
-                    if ui.add(delete).clicked() {
-                        self.dialog = true;
-                    }
+                    ui.horizontal(|ui| {
+                        ui.add(Slider::new(&mut self.volume, 0.0..=1.0, "Volume").width(220.0));
+                        ui.label(format!("{:.0}%", self.volume * 100.0));
+                    });
+                    ui.add(Separator::horizontal());
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 12.0;
+                        ui.add(Skeleton::circle(40.0));
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = 8.0;
+                            ui.add_space(4.0);
+                            ui.add(Skeleton::new([170.0, 12.0]));
+                            ui.add(Skeleton::new([110.0, 12.0]));
+                        });
+                    });
+                    ui.horizontal(|ui| {
+                        if ui.add(Button::new("Filters")).clicked() {
+                            self.sheet = true;
+                        }
+                        if ui.add(Button::new("Delete…").destructive()).clicked() {
+                            self.dialog = true;
+                        }
+                    });
                 });
             });
     }

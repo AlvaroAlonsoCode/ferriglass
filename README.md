@@ -41,8 +41,9 @@ If you turn on multisampling or a depth buffer, use `install_with` with the same
 
 **[See them all, with images and examples](docs/components.md).**
 
-Button, Card, Dialog, Input, Popover, Slider, Switch, Tabs, Toolbar and Tooltip. Each has a Cargo
-feature of the same name, all on by default. To build your own, start from `ferriglass::Glass`.
+Avatar, Badge, Button, Card, Checkbox, Dialog, Dropdown menu, Input, Label, Popover, Select,
+Separator, Sheet, Sidebar, Skeleton, Slider, Switch, Tabs, Textarea, Toolbar and Tooltip. Each has a
+Cargo feature of the same name, all on by default. To build your own, start from `ferriglass::Glass`.
 
 ### Copy them into your app
 
@@ -51,7 +52,7 @@ As with shadcn/ui, you can own a component's code instead of depending on it:
 ```sh
 cargo install --git https://github.com/AlvaroAlonsoCode/ferriglass ferriglass-cli
 ferriglass list
-ferriglass add button dialog
+ferriglass add button sidebar
 ```
 
 The files go to `src/components`. Keep the core crate as a dependency, without its components:
