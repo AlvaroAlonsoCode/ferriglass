@@ -1,0 +1,121 @@
+//! Screenshots of every component. GPU output differs between platforms, so the
+//! reference images are only compared on macOS.
+#![cfg(target_os = "macos")]
+
+mod common;
+
+use common::both_modes;
+use egui::{Popup, Vec2, vec2};
+use ferriglass::components::{
+    button::{Button, ButtonSize},
+    card::Card,
+    dialog::Dialog,
+    input::Input,
+    popover::Popover,
+    slider::Slider,
+    switch::Switch,
+    tabs::Tabs,
+    toolbar::Toolbar,
+};
+
+#[test]
+fn button() {
+    both_modes("button", [460.0, 140.0], |ui| {
+        ui.spacing_mut().item_spacing = Vec2::splat(12.0);
+        ui.horizontal(|ui| {
+            ui.add(Button::new("Glass"));
+            ui.add(Button::new("Prominent").prominent());
+            ui.add(Button::new("Delete").destructive());
+        });
+        ui.horizontal(|ui| {
+            ui.add(Button::new("Small").size(ButtonSize::Small));
+            ui.add(Button::new("Large").size(ButtonSize::Large));
+            ui.add_enabled(false, Button::new("Disabled"));
+        });
+    });
+}
+
+#[test]
+fn card() {
+    both_modes("card", [380.0, 220.0], |ui| {
+        Card::new()
+            .title("Weekend trip")
+            .description("Three nights by the sea")
+            .width(280.0)
+            .show(ui, |ui| ui.add(Button::new("Book now").prominent()));
+    });
+}
+
+#[test]
+fn switch() {
+    both_modes("switch", [200.0, 70.0], |ui| {
+        ui.horizontal(|ui| {
+            ui.add(Switch::new(&mut true, "Wi-Fi"));
+            ui.add(Switch::new(&mut false, "Bluetooth"));
+        });
+    });
+}
+
+#[test]
+fn slider() {
+    both_modes("slider", [260.0, 70.0], |ui| {
+        ui.add(Slider::new(&mut 0.4, 0.0..=1.0, "Volume"));
+    });
+}
+
+#[test]
+fn tabs() {
+    both_modes("tabs", [360.0, 80.0], |ui| {
+        Tabs::new(&mut 1)
+            .tab(0, "Day")
+            .tab(1, "Week")
+            .tab(2, "Month")
+            .show(ui);
+    });
+}
+
+#[test]
+fn input() {
+    both_modes("input", [300.0, 130.0], |ui| {
+        ui.spacing_mut().item_spacing = vec2(0.0, 12.0);
+        ui.add(Input::new(&mut String::new(), "Search").hint("Search"));
+        ui.add(Input::new(&mut "ferris".to_owned(), "Name"));
+    });
+}
+
+#[test]
+fn toolbar() {
+    both_modes("toolbar", [320.0, 90.0], |ui| {
+        Toolbar::new().show(ui, |ui| {
+            ui.add(Button::new("Undo").ghost());
+            ui.add(Button::new("Redo").ghost());
+            ui.add(Button::new("Share").ghost());
+        });
+    });
+}
+
+#[test]
+fn popover() {
+    both_modes("popover", [320.0, 200.0], |ui| {
+        let trigger = ui.add(Button::new("Options"));
+        Popup::open_id(ui.ctx(), Popup::default_response_id(&trigger));
+        Popover::new(&trigger).show(|ui| {
+            ui.label("Sort by name");
+            ui.label("Sort by date");
+        });
+    });
+}
+
+#[test]
+fn dialog() {
+    both_modes("dialog", [460.0, 280.0], |ui| {
+        Dialog::new(&mut true, "Delete this photo?")
+            .description("You can't undo this.")
+            .show(ui.ctx(), |ui| {
+                ui.horizontal(|ui| {
+                    ui.add(Button::new("Cancel"));
+                    ui.add(Button::new("Delete").destructive());
+                });
+            });
+    });
+}

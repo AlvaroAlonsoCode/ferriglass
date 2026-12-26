@@ -1,0 +1,136 @@
+use egui::{
+    Color32, Response, Role, Sense, Stroke, StrokeKind, TextStyle, TextWrapMode, Ui, Widget,
+    WidgetInfo, WidgetText, vec2,
+};
+
+use crate::{Glass, GlassTheme};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ButtonVariant {
+    #[default]
+    Glass,
+    /// Tinted with the accent colour, for the main action.
+    Prominent,
+    Destructive,
+    /// No glass until hovered, for buttons inside a toolbar or card.
+    Ghost,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ButtonSize {
+    Small,
+    #[default]
+    Medium,
+    Large,
+}
+
+/// A capsule button.
+#[must_use = "add it with ui.add"]
+pub struct Button {
+    text: WidgetText,
+    variant: ButtonVariant,
+    size: ButtonSize,
+}
+
+impl Button {
+    pub fn new(text: impl Into<WidgetText>) -> Self {
+        Self {
+            text: text.into(),
+            variant: ButtonVariant::default(),
+            size: ButtonSize::default(),
+        }
+    }
+
+    pub fn variant(mut self, variant: ButtonVariant) -> Self {
+        self.variant = variant;
+        self
+    }
+
+    pub fn prominent(self) -> Self {
+        self.variant(ButtonVariant::Prominent)
+    }
+
+    pub fn destructive(self) -> Self {
+        self.variant(ButtonVariant::Destructive)
+    }
+
+    pub fn ghost(self) -> Self {
+        self.variant(ButtonVariant::Ghost)
+    }
+
+    pub fn size(mut self, size: ButtonSize) -> Self {
+        self.size = size;
+        self
+    }
+}
+
+impl Widget for Button {
+    fn ui(self, ui: &mut Ui) -> Response {
+        let colors = GlassTheme::colors(ui);
+        let base = GlassTheme::get(ui.ctx()).control_height;
+        let (height, padding) = match self.size {
+            ButtonSize::Small => (base * 0.8, 12.0),
+            ButtonSize::Medium => (base, 18.0),
+            ButtonSize::Large => (base * 1.25, 24.0),
+        };
+        let label = self.text.text().to_owned();
+        // A surrounding card sets its own text colour, which would win over the variant's.
+        let inherited = ui.visuals_mut().override_text_color.take();
+        let galley = self.text.into_galley(
+            ui,
+            Some(TextWrapMode::Extend),
+            f32::INFINITY,
+            TextStyle::Button,
+        );
+        ui.visuals_mut().override_text_color = inherited;
+        let width = (galley.size().x + 2.0 * padding).max(height);
+        let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
+        response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), &label));
+
+        if ui.is_rect_visible(rect) {
+            let hover = ui
+                .ctx()
+                .animate_bool(response.id.with("hover"), response.hovered());
+            let press = ui.ctx().animate_bool_with_time(
+                response.id.with("press"),
+                response.is_pointer_button_down_on(),
+                0.08,
+            );
+            let (tint, text) = match self.variant {
+                ButtonVariant::Glass | ButtonVariant::Ghost => (colors.regular.tint, colors.text),
+                ButtonVariant::Prominent => (colors.accent.gamma_multiply(0.9), colors.on_accent),
+                ButtonVariant::Destructive => {
+                    (colors.destructive.gamma_multiply(0.9), colors.on_accent)
+                }
+            };
+            let mut material = colors.regular.with_tint(tint);
+            material.highlight = (material.highlight + 0.35 * hover).min(1.0);
+            material.blur *= 1.0 - 0.5 * press;
+
+            let shape = rect.shrink(1.5 * press);
+            if self.variant != ButtonVariant::Ghost {
+                Glass::new(material)
+                    .radius(height)
+                    .paint(ui.painter(), shape);
+            } else if hover > 0.0 {
+                let fill = colors.track.gamma_multiply(0.6 * hover);
+                ui.painter().rect_filled(shape, height / 2.0, fill);
+            }
+            if self.variant != ButtonVariant::Ghost && hover > 0.0 {
+                let glow = Color32::from_white_alpha((16.0 * hover + 14.0 * press) as u8);
+                ui.painter().rect_filled(shape, height / 2.0, glow);
+            }
+            if response.has_focus() {
+                ui.painter().rect_stroke(
+                    shape,
+                    height / 2.0,
+                    Stroke::new(2.0, colors.accent),
+                    StrokeKind::Outside,
+                );
+            }
+            ui.painter()
+                .galley(rect.center() - galley.size() / 2.0, galley, text);
+        }
+        response
+    }
+}

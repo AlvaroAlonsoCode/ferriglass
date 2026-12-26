@@ -1,0 +1,14 @@
+{
+  "components": [
+    { "name": "button", "description": "Capsule button in four variants and three sizes", "dependencies": [] },
+    { "name": "card", "description": "Panel with an optional title and description", "dependencies": [] },
+    { "name": "dialog", "description": "Modal window that dims the page", "dependencies": [] },
+    { "name": "input", "description": "Single-line text field", "dependencies": [] },
+    { "name": "popover", "description": "Floating panel opened by a trigger", "dependencies": [] },
+    { "name": "slider", "description": "Value slider with a glass knob", "dependencies": [] },
+    { "name": "switch", "description": "On/off switch with a glass knob", "dependencies": [] },
+    { "name": "tabs", "description": "Segmented control with a sliding thumb", "dependencies": [] },
+    { "name": "toolbar", "description": "Capsule that holds a row of controls", "dependencies": [] },
+    { "name": "tooltip", "description": "Text bubble shown on hover", "dependencies": [] }
+  ]
+}
