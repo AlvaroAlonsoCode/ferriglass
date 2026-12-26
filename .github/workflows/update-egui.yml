@@ -1,0 +1,106 @@
+name: Update egui
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: update-egui
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    outputs:
+      branch: ${{ steps.bump.outputs.branch }}
+      version: ${{ steps.bump.outputs.version }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # GitHub turns off scheduled workflows after 60 days without repository activity.
+      - name: Keep this workflow enabled
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/update-egui.yml/enable"
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Look for a new release
+        id: bump
+        run: |
+          version=$(scripts/update-egui.sh)
+          if [[ -z "$version" ]]; then exit 0; fi
+          branch="egui-$version"
+          if [[ -n $(gh pr list --head "$branch" --state open --json number --jq '.[].number') ]]; then
+            echo "The pull request for egui $version is still open."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "build(deps): update egui to $version"
+          git push --force origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "build(deps): update egui to $version" \
+            --body "Release notes: https://github.com/emilk/egui/releases/tag/$version
+
+          This merges itself if every check passes: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # Pull requests opened with the workflow's token don't start CI, so run it from here.
+  check:
+    needs: bump
+    if: needs.bump.outputs.branch != ''
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.bump.outputs.branch }}
+
+  finish:
+    needs: [bump, check]
+    if: always() && needs.bump.outputs.branch != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ needs.bump.outputs.branch }}
+      VERSION: ${{ needs.bump.outputs.version }}
+    steps:
+      - name: Merge
+        if: needs.check.result == 'success'
+        run: gh pr merge "$BRANCH" --squash --delete-branch
+      - name: Explain what failed
+        if: needs.check.result != 'success'
+        run: |
+          {
+            echo "The checks failed, so this needs a person. Push fixes to this branch and merge it by hand."
+            echo
+            echo "Failed jobs:"
+            gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+              --jq '.jobs[] | select(.conclusion == "failure") | "- [\(.name)](\(.html_url))"'
+            for job in $(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+              --jq '.jobs[] | select(.conclusion == "failure") | .id'); do
+              echo
+              echo '```'
+              gh api "repos/$GH_REPO/actions/jobs/$job/logs" |
+                sed -E 's/^[^ ]+Z //; s/\x1b\[[0-9;]*m//g' |
+                grep -E '^error|panicked at|FAILED' -A 6 | head -60 || true
+              echo '```'
+            done
+            echo
+            echo "## egui $VERSION release notes"
+            echo
+            gh release view "$VERSION" -R emilk/egui --json body --jq .body | sed 's/@/@ /g' || true
+          } > comment.md
+          head -c 60000 comment.md > short.md
+          gh pr comment "$BRANCH" --body-file short.md
+          exit 1
