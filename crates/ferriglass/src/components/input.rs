@@ -1,6 +1,4 @@
-use egui::{
-    Frame, Id, Margin, Response, RichText, Shape, Stroke, StrokeKind, TextEdit, Ui, Widget,
-};
+use egui::{Frame, Id, Margin, Response, Shape, Stroke, StrokeKind, TextEdit, Ui, Widget};
 
 use crate::{Glass, GlassTheme};
 
@@ -57,7 +55,7 @@ impl Widget for Input<'_> {
         let background = ui.painter().add(Shape::Noop);
 
         let mut edit = TextEdit::singleline(self.text)
-            .hint_text(RichText::new(self.hint).color(colors.muted))
+            .hint_text(self.hint)
             .password(self.password)
             .text_color(colors.text)
             .desired_width(self.width)
@@ -68,7 +66,13 @@ impl Widget for Input<'_> {
         if let Some(id) = self.id {
             edit = edit.id(id);
         }
-        let response = ui.add(edit);
+        let response = ui
+            .scope(|ui| {
+                // TextEdit ignores a colour set on the hint itself.
+                ui.visuals_mut().weak_text_color = Some(colors.muted);
+                ui.add(edit)
+            })
+            .inner;
         ui.ctx()
             .accesskit_node_builder(response.id, |node| node.set_label(self.label));
 
