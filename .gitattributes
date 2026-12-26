@@ -1,0 +1,3 @@
+# Sources are embedded and compared in tests, so keep the same line endings everywhere.
+* text=auto eol=lf
+*.png binary

@@ -91,7 +91,9 @@ jobs:
               --jq '.jobs[] | select(.conclusion == "failure") | .id'); do
               echo
               echo '```'
-              gh api "repos/$GH_REPO/actions/jobs/$job/logs" |
+              # Not `gh api`: it refuses to print logs with colour codes.
+              curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+                "$GITHUB_API_URL/repos/$GH_REPO/actions/jobs/$job/logs" |
                 sed -E 's/^[^ ]+Z //; s/\x1b\[[0-9;]*m//g' |
                 grep -E '^error|panicked at|FAILED' -A 6 | head -60 || true
               echo '```'
