@@ -1,0 +1,115 @@
+# Working in ferriglass
+
+## Contents
+
+1. Tokens
+2. Patterns
+3. egui traps
+4. Adding a component
+5. Changing a material
+6. Code style
+
+## 1. Tokens
+
+`GlassTheme::colors(ui)` gives the palette for the current mode, already adjusted for increased
+contrast. `GlassTheme::get(ctx)` gives sizes: `radius`, `control_height`, `padding`.
+
+| Token | For |
+|---|---|
+| `text`, `muted` | labels; hints and secondary text |
+| `accent`, `on_accent` | background of the main action or an active state; what is written on it |
+| `accent_text` | accent-coloured icons and text directly on glass |
+| `destructive`, `destructive_text` | red background; red text on glass |
+| `fill` | flat buttons and selected or hovered rows on glass |
+| `field` | behind what people type or pick |
+| `track` | unfilled part of a slider or switch, outlines, separators |
+| `scrim` | dims the page behind a modal |
+| `regular`, `thick`, `clear`, `surface` | materials |
+
+`accent` as text on glass is too faint, mostly in dark mode; that is what `accent_text` is for.
+
+## 2. Patterns
+
+A panel. `show` also sets the text colour, and tells its content that it is on glass:
+
+```rust
+let theme = GlassTheme::get(ui.ctx());
+let colors = GlassTheme::colors(ui);
+Glass::new(colors.thick)
+    .radius(theme.radius)
+    .inner_margin(theme.padding)
+    .show(ui, content)
+```
+
+A control that may end up on a panel:
+
+```rust
+if Glass::is_under(ui) {
+    ui.painter().rect_filled(rect, height / 2.0, colors.fill);
+} else {
+    Glass::new(colors.regular).radius(height).paint(ui.painter(), rect);
+}
+```
+
+Coloured glass for the main action: `colors.regular.accented(colors.accent)`.
+
+Glass painted by hand with a `Ui` on top: give the builder `.ui_stack_info(Glass::stack_info())`, or
+the controls inside won't know. `sidebar.rs` does this.
+
+A field: fill with `colors.field`, a 1 pt outline in `colors.track`, and a 2 pt `colors.accent` ring
+when focused. See `input.rs`.
+
+Animation: `ctx.animate_bool(id, on)`, or a multiple of `ui.style().animation_time`. A fixed number of
+seconds keeps moving for people who turned animations off.
+
+## 3. egui traps
+
+- `override_text_color` from a surrounding panel wins over the colour given to a galley. Clear it
+  while laying out text that needs its own colour, as `button.rs` does.
+- `TextEdit` ignores a colour set on its hint; set `visuals.weak_text_color`. Its `.frame()` drops
+  `.margin()`, so put the margin in the frame.
+- A shadow is cut off by the clip rectangle of a panel. Clone the painter and call `set_clip_rect`;
+  `with_clip_rect` only makes it smaller.
+- An `Area` starts 600 pt wide. Set `default_width`.
+- The bundled fonts have no emoji without the `monochrome_emoji_fonts` feature.
+- Glass shows what was painted before it in the same frame. Paint the background first.
+
+## 4. Adding a component
+
+The component is one file that uses only the public API: `use crate::{Glass, GlassTheme};`, and
+`super::other` for a sibling. The command line tool copies that file into apps, so anything private
+would break there.
+
+Register `name` in all of these. Tests fail if one is missing, except for the last three:
+
+1. `crates/ferriglass/src/components/name.rs`
+2. `crates/ferriglass/src/components/mod.rs`, behind `#[cfg(feature = "name")]`
+3. `crates/ferriglass/Cargo.toml`: the `all` list, and `name = [..]` with the siblings it uses
+4. `crates/ferriglass/registry.json`, with the same dependencies
+5. `SOURCES` in `crates/cli/src/registry.rs`
+6. `docs/components.md`: a `## Name` section with a line of description, a link and an example
+7. `example` in `crates/ferriglass/tests/inventory.rs`, which draws the overview
+8. `crates/ferriglass/tests/behaviour.rs`: a test of what it does
+9. The list in `README.md`
+10. `CHANGELOG.md`
+
+`UPDATE_SNAPSHOTS=1 cargo test -p ferriglass --test inventory` redraws the overview with it.
+
+## 5. Changing a material
+
+`Material` is in `theme.rs` and the shading in `glass.wgsl`. `Placed::uniform` in `render.rs` has to
+send the fields in the order the shader declares them.
+
+`luma` is the range of brightness the background is squeezed into before the tint. It matters most for
+legibility: raise the first number in light mode, or lower the second in dark mode, when text is
+too faint. `refraction` above 0 is what makes a material count as glass for `Glass::is_under`.
+
+After any change run `cargo test -p ferriglass --test contrast`. It measures text over eight
+backdrops in both modes. Add new text and surface combinations there.
+
+## 6. Code style
+
+- Comments and docs are short and say why, or what isn't obvious. Skip them when the code is clear.
+- Don't mention decision records or ticket numbers in code.
+- Commits follow Conventional Commits, such as `feat(toast): add a toast component`, with `!` and a
+  `BREAKING CHANGE:` footer when users have to change their code.

@@ -89,6 +89,9 @@ theme.apply(ctx);
 change, regenerate them with `UPDATE_SNAPSHOTS=1 cargo test --workspace` and check the result. That
 also redraws the image in the component overview.
 
+If you use Claude Code, the [liquid-glass skill](.claude/skills/liquid-glass/SKILL.md) helps it build,
+review and fix components by the same guidelines. Type `/liquid-glass`, or just describe the change.
+
 Decisions are recorded in [docs/adr](docs/adr/README.md). egui updates [arrive on their
 own](docs/adr/0004-automatic-updates.md).
 
