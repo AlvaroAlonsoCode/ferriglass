@@ -11,11 +11,6 @@ The style follows [Apple's guidelines](https://developer.apple.com/design/human-
 glass for controls and overlays, calmer surfaces for content, and text that stays readable on any
 background.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="examples/gallery/tests/snapshots/gallery_dark.png">
-  <img alt="The gallery: a sidebar, a toolbar and two cards over a colourful page" src="examples/gallery/tests/snapshots/gallery_light.png">
-</picture>
-
 Try it with `cargo run --release -p gallery`. For a whole app window, with a page that runs beneath its
 sidebar, toolbar and inspector, use `cargo run --release -p shell`:
 
