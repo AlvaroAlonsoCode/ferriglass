@@ -390,6 +390,19 @@ let share = ui.add(Button::new("Share"));
 tooltip(&share, "Send a link");
 ```
 
+## Wheel
+
+Picks one value from a series, such as a time or a distance. People turn it by scrolling, dragging,
+clicking the value above or below, or with the arrow keys. It suits values with an obvious order; for
+anything else use a select, which shows them all at once.
+[Source](../crates/ferriglass/src/components/wheel.rs)
+
+```rust
+Wheel::new(&mut self.seconds, "Every")
+    .options((1..=12).map(|i| i * 5), |s| format!("{s} s"))
+    .show(ui);
+```
+
 # Glass that merges
 
 `GlassContainer` draws several shapes as one surface. When they come closer than `spacing`, they flow

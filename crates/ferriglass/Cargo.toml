@@ -37,6 +37,7 @@ all = [
     "textarea",
     "toolbar",
     "tooltip",
+    "wheel",
 ]
 app_shell = ["sidebar", "toolbar"]
 avatar = []
@@ -64,6 +65,7 @@ tabs = []
 textarea = []
 toolbar = ["button", "dropdown_menu", "tooltip"]
 tooltip = []
+wheel = []
 
 [dependencies]
 egui.workspace = true

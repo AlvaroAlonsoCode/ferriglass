@@ -52,3 +52,5 @@ pub mod textarea;
 pub mod toolbar;
 #[cfg(feature = "tooltip")]
 pub mod tooltip;
+#[cfg(feature = "wheel")]
+pub mod wheel;

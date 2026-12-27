@@ -25,6 +25,7 @@
     { "name": "tabs", "description": "Segmented control with a sliding thumb", "dependencies": [] },
     { "name": "textarea", "description": "Text field with several lines", "dependencies": [] },
     { "name": "toolbar", "description": "Capsule that holds a row of controls, or a whole bar", "dependencies": ["button", "dropdown_menu", "tooltip"] },
-    { "name": "tooltip", "description": "Text bubble shown on hover", "dependencies": [] }
+    { "name": "tooltip", "description": "Text bubble shown on hover", "dependencies": [] },
+    { "name": "wheel", "description": "Wheel that picks one value from a series", "dependencies": [] }
   ]
 }
