@@ -35,7 +35,9 @@ The code uses the `wgpu` that `egui-wgpu` re-exports, so the two can't end up on
 - Glass works over any content with no changes to the app beyond one `install` call.
 - The UI beneath glass is painted twice, and fonts and images are in GPU memory twice. Nothing extra
   is drawn in frames without glass.
-- Custom paint callbacks (3D views) and textures registered directly with wgpu don't show through
-  the glass, because the second renderer doesn't have their resources.
+- Custom paint callbacks don't show through the glass, because the second renderer doesn't have their
+  resources. A 3D view can be drawn into a texture instead.
+- Textures registered directly with wgpu have to be given to the second renderer too, with
+  `share_texture`. egui doesn't tell plugins about them.
 - Only wgpu is supported. With glow, or with reduced transparency on, components use solid colours.
 - It depends on egui's plugin hooks, which are newer and more likely to change than its widgets.

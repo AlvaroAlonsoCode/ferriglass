@@ -121,7 +121,8 @@ theme.apply(ctx);
 ## Limits
 
 - With the glow renderer, components use solid colours.
-- 3D views and textures registered directly with wgpu don't show through the glass.
+- Textures registered directly with wgpu only show through the glass after a call to
+  `ferriglass::share_texture`, and paint callbacks never do. For a 3D view, draw it into a texture.
 - Up to four layers of glass refract each other. Any above that don't show the one right beneath them.
 - The shapes in a `GlassContainer` share one material, so different tints don't merge.
 

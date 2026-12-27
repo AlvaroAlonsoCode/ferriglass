@@ -11,7 +11,8 @@ use std::{
 };
 
 use egui::{
-    Color32, Context, FullOutput, PaintCallback, PaintCallbackInfo, Rect, Shape, Ui, ViewportId,
+    Color32, Context, FullOutput, PaintCallback, PaintCallbackInfo, Rect, Shape, TextureId, Ui,
+    ViewportId,
     epaint::{ClippedShape, Primitive},
 };
 use egui_wgpu::{
@@ -52,6 +53,29 @@ pub fn install_with(ctx: &Context, render_state: &RenderState, options: Renderer
 
 pub fn is_installed(ctx: &Context) -> bool {
     ctx.plugin_opt::<GlassPlugin>().is_some()
+}
+
+/// Let a texture that the app registered itself, with
+/// [`Renderer::register_native_texture`], show through the glass. Glass can't find it on its own.
+///
+/// Call it again if `id` gets another `view`, and [`unshare_texture`] when the app frees it. What the
+/// app draws on the texture later needs no call.
+pub fn share_texture(
+    ctx: &Context,
+    id: TextureId,
+    view: &wgpu::TextureView,
+    filter: wgpu::FilterMode,
+) {
+    if is_installed(ctx) {
+        ctx.with_plugin(|plugin: &mut GlassPlugin| plugin.share(id, view, filter));
+    }
+}
+
+/// Forget a texture given to [`share_texture`].
+pub fn unshare_texture(ctx: &Context, id: TextureId) {
+    if is_installed(ctx) {
+        ctx.with_plugin(|plugin: &mut GlassPlugin| plugin.unshare(id));
+    }
 }
 
 pub(crate) fn glass_shape(
@@ -172,6 +196,8 @@ struct GlassPlugin {
     queue: wgpu::Queue,
     /// A second egui renderer, because the app's own is only usable while painting.
     replay: Renderer,
+    /// The app's own textures, and what `replay` calls them.
+    shared: HashMap<TextureId, TextureId>,
     pipelines: Arc<Pipelines>,
     pending: HashMap<usize, Pending>,
     targets: HashMap<ViewportId, Targets>,
@@ -235,9 +261,26 @@ impl GlassPlugin {
             queue: render_state.queue.clone(),
             device,
             replay,
+            shared: HashMap::new(),
             pending: HashMap::new(),
             targets: HashMap::new(),
             ending: None,
+        }
+    }
+
+    fn share(&mut self, id: TextureId, view: &wgpu::TextureView, filter: wgpu::FilterMode) {
+        let Self { device, replay, .. } = self;
+        if let Some(&known) = self.shared.get(&id) {
+            replay.update_egui_texture_from_wgpu_texture(device, view, filter, known);
+        } else {
+            let own = replay.register_native_texture(device, view, filter);
+            self.shared.insert(id, own);
+        }
+    }
+
+    fn unshare(&mut self, id: TextureId) {
+        if let Some(own) = self.shared.remove(&id) {
+            self.replay.free_texture(&own);
         }
     }
 
@@ -382,8 +425,10 @@ impl GlassPlugin {
                 })
                 .collect();
             let mut jobs = ctx.tessellate(shapes, pixels_per_point);
-            jobs.retain(|job| match &job.primitive {
-                Primitive::Mesh(mesh) => self.replay.texture(&mesh.texture_id).is_some(),
+            jobs.retain_mut(|job| match &mut job.primitive {
+                Primitive::Mesh(mesh) => {
+                    find_texture(&mut mesh.texture_id, &self.shared, &self.replay)
+                }
                 _ => true,
             });
 
@@ -407,6 +452,22 @@ impl GlassPlugin {
                 .submit(extra.into_iter().chain([encoder.finish()]));
         }
     }
+}
+
+/// Point a mesh to the same texture in `replay`, and return whether there is one.
+fn find_texture(
+    id: &mut TextureId,
+    shared: &HashMap<TextureId, TextureId>,
+    replay: &Renderer,
+) -> bool {
+    if let TextureId::User(_) = id {
+        // Both renderers number these from zero, so the same id can be another picture.
+        let Some(&own) = shared.get(id) else {
+            return false;
+        };
+        *id = own;
+    }
+    replay.texture(id).is_some()
 }
 
 /// egui's bounds for a text without any visible letters end up covering the whole window, which would
