@@ -2,14 +2,18 @@
   <img src="docs/images/logo.png" alt="ferriglass" width="560">
 </h1>
 
-Liquid glass components for [egui](https://github.com/emilk/egui). The glass blurs and bends
-whatever is really beneath it: text, images, other widgets, even other glass. The style follows
-[Apple's guidelines](https://developer.apple.com/design/human-interface-guidelines/materials): glass
-for controls and overlays, calmer surfaces for content, and text that stays readable on any background.
+Liquid glass components for [egui](https://github.com/emilk/egui). The glass works like a lens:
+its rim refracts whatever is really beneath it (text, images, other widgets, even other glass), with a
+slight colour fringe and light along the edge. Behind text it also blurs the page and evens out its
+brightness. Shapes that come close flow into each other like drops.
+
+The style follows [Apple's guidelines](https://developer.apple.com/design/human-interface-guidelines/materials):
+glass for controls and overlays, calmer surfaces for content, and text that stays readable on any
+background.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="examples/gallery/tests/snapshots/gallery_dark.png">
-  <img alt="The gallery: a sidebar, a toolbar and two cards over blurred colours" src="examples/gallery/tests/snapshots/gallery_light.png">
+  <img alt="The gallery: a sidebar, a toolbar and two cards over a colourful page" src="examples/gallery/tests/snapshots/gallery_light.png">
 </picture>
 
 Try it with `cargo run --release -p gallery`. For a whole app window, with a page that runs beneath its
@@ -60,8 +64,21 @@ If you turn on multisampling or a depth buffer, use `install_with` with the same
 </picture>
 
 App shell, Avatar, Badge, Button, Card, Checkbox, Dialog, Dropdown menu, Expanding button, Input,
-Label, List, Popover, Search field, Select, Separator, Sheet, Sidebar, Skeleton, Slider, Switch, Tabs, Textarea, Toolbar and
-Tooltip. Each has a Cargo feature of the same name, all on by default.
+Label, List, Popover, Search field, Select, Separator, Sheet, Sidebar, Skeleton, Slider, Switch, Tabs,
+Textarea, Toolbar and Tooltip. Each has a Cargo feature of the same name, all on by default.
+
+### Build your own
+
+Start from `ferriglass::Glass`, and use `Glass::is_under` to avoid putting glass on glass. The colours
+of the theme come with these materials:
+
+| Material | Effect | For |
+|---|---|---|
+| `glass.control` | Apple's regular glass: refracts, blurs a little and adjusts the brightness | buttons and bars |
+| `glass.panel` | the same with a wider rim and more blur, for surfaces with more text | sidebars, menus, dialogs |
+| `glass.clear` | Apple's clear glass: refracts, with hardly any blur | controls over photos and video |
+| `material.surface` | frosted: blurs without refracting | cards and other content |
+| `material.edge` | the same, without an edge or a shadow | a page that scrolls under a bar |
 
 Shapes in a `GlassContainer` [flow into each other](docs/components.md#glass-that-merges) when they come
 close:
@@ -69,8 +86,7 @@ close:
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="crates/ferriglass/tests/snapshots/merging_dark.png">
   <img alt="Pairs of glass discs, from apart to joined, and a button joined to a panel" src="crates/ferriglass/tests/snapshots/merging_light.png">
-</picture> To build your own, start from `ferriglass::Glass`,
-and use `Glass::is_under` to avoid putting glass on glass.
+</picture>
 
 ### Copy them into your app
 
@@ -107,19 +123,20 @@ theme.apply(ctx);
 - With the glow renderer, components use solid colours.
 - Textures registered directly with wgpu only show through the glass after a call to
   `ferriglass::share_texture`, and paint callbacks never do. For a 3D view, draw it into a texture.
+- Up to four layers of glass refract each other. Any above that don't show the one right beneath them.
+- The shapes in a `GlassContainer` share one material, so different tints don't merge.
 
 ## Development
 
 `cargo test --workspace` runs everything. Screenshots are only compared on macOS; after a visual
 change, regenerate them with `UPDATE_SNAPSHOTS=1 cargo test --workspace` and check the result. That
-also redraws the image in the component overview.
+also redraws the images on this page and in the component overview.
 
 If you use Claude Code, the [liquid-glass skill](.claude/skills/liquid-glass/SKILL.md) helps it build,
 review and fix components by the same guidelines. Type `/liquid-glass`, or just describe the change.
 
-Decisions are recorded in [docs/adr](docs/adr/README.md), and what comes next is in the
-[refactor plan](docs/refactor-plan.md). egui updates [arrive on their
-own](docs/adr/0004-automatic-updates.md).
+Changes are in the [changelog](CHANGELOG.md) and decisions in [docs/adr](docs/adr/README.md). egui
+updates [arrive on their own](docs/adr/0004-automatic-updates.md).
 
 ## Licence
 
