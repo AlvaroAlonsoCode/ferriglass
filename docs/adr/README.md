@@ -9,3 +9,4 @@ the [template](template.md) and mark the old one as superseded. Routine changes 
 3. [Support one egui version at a time](0003-egui-version-policy.md)
 4. [Update egui automatically](0004-automatic-updates.md)
 5. [Glass for controls, not for content](0005-where-glass-goes.md)
+6. [The page runs beneath the panels](0006-page-beneath-the-panels.md)

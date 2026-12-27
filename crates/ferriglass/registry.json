@@ -1,5 +1,6 @@
 {
   "components": [
+    { "name": "app_shell", "description": "App window with a sidebar, toolbar and inspector over the page", "dependencies": ["sidebar", "toolbar"] },
     { "name": "avatar", "description": "Round picture or initials", "dependencies": [] },
     { "name": "badge", "description": "Small label for a status or a count", "dependencies": [] },
     { "name": "button", "description": "Capsule button in four variants and three sizes", "dependencies": [] },

@@ -16,6 +16,11 @@ struct Glass {
     opacity: f32,
     pixel: f32,
     luma: vec2<f32>,
+    // Where to flip the background, if `mirrored` is 1.
+    mirror: f32,
+    mirrored: f32,
+    // Height at the bottom over which the glass disappears.
+    fade: f32,
 };
 
 @group(0) @binding(0) var<uniform> glass: Glass;
@@ -64,10 +69,19 @@ fn sample_smooth(uv: vec2<f32>, level: f32) -> vec3<f32> {
           + textureSampleLevel(backdrop, backdrop_sampler, vec2<f32>(b.x, b.y), level).rgb * g1.x) * g1.y;
 }
 
-fn sample_backdrop(position: vec2<f32>) -> vec3<f32> {
-    let uv = position / glass.screen;
+fn sample_backdrop(position: vec2<f32>, blur: f32) -> vec3<f32> {
+    var p = position;
+    if glass.mirrored > 0.5 {
+        // Stay far enough inside the reflected part that the blur doesn't reach past its edges.
+        let margin = min(1.5 * blur, glass.half_size.y);
+        let away = glass.mirror - position.x;
+        p.x = glass.mirror + sign(away) * max(abs(away), margin);
+        let inner = glass.half_size.y - margin;
+        p.y = clamp(position.y, glass.center.y - inner, glass.center.y + inner);
+    }
+    let uv = p / glass.screen;
     let top = f32(textureNumLevels(backdrop) - 1u);
-    let level = clamp(log2(max(glass.blur, 1.0)), 0.0, top);
+    let level = clamp(log2(max(blur, 1.0)), 0.0, top);
     if level < 0.01 {
         return textureSampleLevel(backdrop, backdrop_sampler, uv, 0.0).rgb;
     }
@@ -90,6 +104,12 @@ fn shade(position: vec2<f32>) -> vec4<f32> {
         return shadow * glass.opacity;
     }
 
+    var strength = 1.0;
+    if glass.fade > 0.0 {
+        strength = smoothstep(0.0, glass.fade, glass.half_size.y - p.y);
+    }
+    let blur = glass.blur * strength;
+
     let depth = max(-d, 0.0);
     let normal = edge_normal(p);
     let rim = clamp(1.0 - depth / max(glass.bevel, 1.0), 0.0, 1.0);
@@ -100,12 +120,12 @@ fn shade(position: vec2<f32>) -> vec4<f32> {
     if bend > 0.25 && glass.dispersion > 0.0 {
         let split = glass.dispersion * 0.35;
         color = vec3<f32>(
-            sample_backdrop(position - normal * bend * (1.0 - split)).r,
-            sample_backdrop(position - normal * bend).g,
-            sample_backdrop(position - normal * bend * (1.0 + split)).b,
+            sample_backdrop(position - normal * bend * (1.0 - split), blur).r,
+            sample_backdrop(position - normal * bend, blur).g,
+            sample_backdrop(position - normal * bend * (1.0 + split), blur).b,
         );
     } else {
-        color = sample_backdrop(position - normal * bend);
+        color = sample_backdrop(position - normal * bend, blur);
     }
 
     let weights = vec3<f32>(0.2126, 0.7152, 0.0722);
@@ -128,7 +148,7 @@ fn shade(position: vec2<f32>) -> vec4<f32> {
     let glow = rim * rim * rim * 0.18;
     color += (vec3<f32>(1.0) - color) * clamp((line * 0.85 + glow) * lit * glass.highlight, 0.0, 1.0);
 
-    return (vec4<f32>(color, 1.0) * inside + shadow) * glass.opacity;
+    return (vec4<f32>(color, 1.0) * inside + shadow) * glass.opacity * strength;
 }
 
 @fragment

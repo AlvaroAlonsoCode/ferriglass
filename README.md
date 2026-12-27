@@ -9,7 +9,8 @@ for controls and overlays, calmer surfaces for content, and text that stays read
 
 ![The gallery in dark mode](examples/gallery/tests/snapshots/gallery_dark.png)
 
-Try it with `cargo run --release -p gallery`.
+Try it with `cargo run --release -p gallery`, or see a whole app window with
+`cargo run --release -p shell`.
 
 ## Setup
 
@@ -45,7 +46,7 @@ If you turn on multisampling or a depth buffer, use `install_with` with the same
 
 **[See them all, with images and examples](docs/components.md).**
 
-Avatar, Badge, Button, Card, Checkbox, Dialog, Dropdown menu, Input, Label, Popover, Select,
+App shell, Avatar, Badge, Button, Card, Checkbox, Dialog, Dropdown menu, Input, Label, Popover, Select,
 Separator, Sheet, Sidebar, Skeleton, Slider, Switch, Tabs, Textarea, Toolbar and Tooltip. Each has a
 Cargo feature of the same name, all on by default. To build your own, start from `ferriglass::Glass`,
 and use `Glass::is_under` to avoid putting glass on glass.
@@ -92,7 +93,8 @@ also redraws the image in the component overview.
 If you use Claude Code, the [liquid-glass skill](.claude/skills/liquid-glass/SKILL.md) helps it build,
 review and fix components by the same guidelines. Type `/liquid-glass`, or just describe the change.
 
-Decisions are recorded in [docs/adr](docs/adr/README.md). egui updates [arrive on their
+Decisions are recorded in [docs/adr](docs/adr/README.md), and what comes next is in the
+[refactor plan](docs/refactor-plan.md). egui updates [arrive on their
 own](docs/adr/0004-automatic-updates.md).
 
 ## Licence

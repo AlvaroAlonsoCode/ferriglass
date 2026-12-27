@@ -11,6 +11,7 @@ publish.workspace = true
 [features]
 default = ["all"]
 all = [
+    "app_shell",
     "avatar",
     "badge",
     "button",
@@ -33,6 +34,7 @@ all = [
     "toolbar",
     "tooltip",
 ]
+app_shell = ["sidebar", "toolbar"]
 avatar = []
 badge = []
 button = []

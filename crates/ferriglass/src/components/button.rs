@@ -1,6 +1,6 @@
 use egui::{
-    Color32, Response, Role, Sense, Stroke, StrokeKind, TextStyle, TextWrapMode, Ui, Widget,
-    WidgetInfo, WidgetText, vec2,
+    Color32, Response, RichText, Role, Sense, Stroke, StrokeKind, TextStyle, TextWrapMode, Ui,
+    Widget, WidgetInfo, WidgetText, vec2,
 };
 
 use crate::{Glass, GlassTheme};
@@ -28,6 +28,8 @@ pub enum ButtonSize {
 #[must_use = "add it with ui.add"]
 pub struct Button {
     text: WidgetText,
+    /// Set for a button that only shows an icon.
+    label: Option<String>,
     variant: ButtonVariant,
     size: ButtonSize,
 }
@@ -36,8 +38,18 @@ impl Button {
     pub fn new(text: impl Into<WidgetText>) -> Self {
         Self {
             text: text.into(),
+            label: None,
             variant: ButtonVariant::default(),
             size: ButtonSize::default(),
+        }
+    }
+
+    /// A round button with a character from any installed font. `label` is what screen readers
+    /// announce; it isn't painted.
+    pub fn icon(icon: impl Into<String>, label: impl Into<String>) -> Self {
+        Self {
+            label: Some(label.into()),
+            ..Self::new(RichText::new(icon).size(17.0))
         }
     }
 
@@ -73,7 +85,8 @@ impl Widget for Button {
             ButtonSize::Medium => (base, 18.0),
             ButtonSize::Large => (base * 1.25, 24.0),
         };
-        let label = self.text.text().to_owned();
+        let round = self.label.is_some();
+        let label = self.label.unwrap_or_else(|| self.text.text().to_owned());
         // A surrounding card sets its own text colour, which would win over the variant's.
         let inherited = ui.visuals_mut().override_text_color.take();
         let galley = self.text.into_galley(
@@ -83,7 +96,11 @@ impl Widget for Button {
             TextStyle::Button,
         );
         ui.visuals_mut().override_text_color = inherited;
-        let width = (galley.size().x + 2.0 * padding).max(height);
+        let width = if round {
+            height
+        } else {
+            (galley.size().x + 2.0 * padding).max(height)
+        };
         let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
         response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), &label));
 

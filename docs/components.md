@@ -9,6 +9,45 @@ Each one is a single file, and they follow [shadcn/ui](https://ui.shadcn.com) wh
 in egui. Use it from the crate, or copy it into your app with
 `ferriglass add <name>`. The examples below assume a `ui: &mut egui::Ui`.
 
+## App shell
+
+The frame of an app: a page that fills the window, with a sidebar, a toolbar and an inspector over it.
+Each has its own material: floating glass, frosted glass at the window edge, and a plain page that
+blurs where it scrolls under the toolbar. Add the page last. `cargo run -p shell` shows a full example.
+[Source](../crates/ferriglass/src/components/app_shell.rs)
+
+```rust
+AppShell::new().show(ui, |shell| {
+    shell.sidebar(Sidebar::new(&mut self.sidebar), |bar| {
+        bar.item(SidebarItem::new("Places").icon("🗻").selected(true));
+    });
+    shell.inspector(self.details, "Details", |ui| ui.label("2430 m"));
+    shell.toolbar(|bar| {
+        bar.group(|ui| sidebar_trigger(ui, &mut self.sidebar));
+        bar.title("Places");
+        bar.flexible_space();
+        bar.group(|ui| {
+            if ui.add(Button::icon("ℹ", "Details").ghost()).clicked() {
+                self.details = !self.details;
+            }
+        });
+    });
+    shell.page("places", |page| {
+        page.hero(320.0, |ui, rect| photo.paint_at(ui, rect), |ui| ui.label("Granite Ridge"));
+        page.section(|ui| ui.label("The path starts behind the harbour."));
+        page.shelf("Nearby", |ui| {
+            // Cards, side by side.
+        });
+    });
+});
+```
+
+- `hero` is a picture from edge to edge. Beneath the sidebar and the inspector it goes on as a blurred
+  reflection, so they never hide a part that matters.
+- `section` is ordinary content, clear of both panels.
+- `shelf` scrolls sideways beneath them.
+- `canvas` replaces `page` for a map or an editor that does its own scrolling.
+
 ## Avatar
 
 A round picture, or initials on a colour that depends on the name.
@@ -30,7 +69,8 @@ ui.add(Badge::new("New").variant(BadgeVariant::Accent));
 ## Button
 
 A capsule button: glass, prominent, destructive or ghost, in three sizes. On a dialog or another glass
-surface it's flat. Keep prominent for the one main action.
+surface it's flat. Keep prominent for the one main action. `Button::icon` is round and only shows an
+icon, with a name for screen readers.
 [Source](../crates/ferriglass/src/components/button.rs)
 
 ```rust
@@ -236,7 +276,8 @@ ui.add(Textarea::new(&mut self.notes, "Notes").rows(4));
 
 ## Toolbar
 
-A capsule that holds a row of controls, usually ghost buttons.
+A capsule that holds a row of controls, usually ghost buttons. `Toolbar::row` is a whole bar, with a
+title and a separate capsule for each group.
 [Source](../crates/ferriglass/src/components/toolbar.rs)
 
 ```rust

@@ -18,3 +18,13 @@
   - Add `GlassTheme::increase_contrast`, the `surface`, `fill`, `field` and `accent_text` colours, and
     `Glass::is_under`.
   - Breaking: `BadgeVariant::Glass` is now `BadgeVariant::Neutral`, and `Material` has a `luma` range.
+- Add an app shell, after Apple's Landmarks sample: a page that fills the window beneath a floating
+  sidebar, a toolbar and an inspector, each with its own material. `cargo run -p shell` shows it.
+  - Pictures go on beneath the panels as a blurred reflection, and shelves scroll beneath them.
+  - The page blurs where it scrolls under the toolbar.
+- Add `Toolbar::row`, with a title and separate groups, and `Button::icon`.
+- Add `Glass::mirror` and `Glass::fade`, which the app shell is built from.
+- Fix the sidebar: clicks on an empty part no longer reach what is beneath it, and long lists no longer
+  fade to grey at the ends.
+- With reduced transparency, surfaces are fully opaque.
+- Breaking: `Palette` has two new fields, `page` and `edge`.

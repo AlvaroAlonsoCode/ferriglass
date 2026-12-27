@@ -148,6 +148,8 @@ impl<'a> Sidebar<'a> {
                     left..=left + width,
                     space.top() + margin..=space.bottom() - margin,
                 );
+                // Clicks must not reach a page that runs beneath the sidebar.
+                ui.interact(rect, self.id.with("background"), Sense::DRAG);
                 let colors = GlassTheme::colors(ui);
                 // The panel would clip the shadow.
                 let mut painter = ui.painter().clone();
@@ -243,6 +245,8 @@ impl SidebarUi<'_> {
             .unwrap_or(0.0);
         let height = (self.ui.available_height() - footer).max(0.0);
         let (id, expanded, indent) = (self.id, self.expanded, self.indent);
+        // egui would fade to the colour of a plain panel, which shows on glass.
+        self.ui.spacing_mut().scroll.fade.strength = 0.0;
         ScrollArea::vertical()
             .id_salt(id)
             .max_height(height)

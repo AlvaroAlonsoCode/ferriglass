@@ -7,6 +7,7 @@ use egui_kittest::{Harness, kittest::Queryable as _};
 use ferriglass::{
     Glass, GlassTheme,
     components::{
+        app_shell::AppShell,
         button::Button,
         card::Card,
         checkbox::Checkbox,
@@ -413,4 +414,240 @@ fn sidebar_that_never_collapses_ignores_the_shortcut() {
     harness.key_press_modifiers(egui::Modifiers::COMMAND, Key::B);
     harness.run();
     assert_eq!(harness.state().page_left, EDGE + 260.0);
+}
+
+/// Red on the left half and blue on the right one.
+fn flag(ui: &egui::Ui, rect: Rect) {
+    let (left, right) = rect.split_left_right_at_fraction(0.5);
+    ui.painter()
+        .rect_filled(left, 0.0, Color32::from_rgb(220, 30, 30));
+    ui.painter()
+        .rect_filled(right, 0.0, Color32::from_rgb(30, 30, 220));
+}
+
+#[test]
+fn mirrored_glass_reflects_only_what_was_painted_before_it() {
+    let mut harness: Harness<'_> = common::builder([300.0, 100.0], Theme::Dark).build_ui(|ui| {
+        let picture = Rect::from_min_max(pos2(100.0, 0.0), pos2(300.0, 100.0));
+        flag(ui, picture);
+        let material = GlassTheme::colors(ui).clear.with_tint(Color32::TRANSPARENT);
+        let beside = Rect::from_min_max(pos2(0.0, 0.0), pos2(100.0, 100.0));
+        Glass::new(material)
+            .radius(0.0)
+            .mirror(100.0)
+            .paint(ui.painter(), beside);
+        let label = Rect::from_min_size(pos2(130.0, 30.0), vec2(40.0, 40.0));
+        ui.painter().rect_filled(label, 0.0, Color32::GREEN);
+    });
+    harness.run_steps(3);
+    let image = harness.render().expect("render");
+    assert_eq!(image.get_pixel(300, 100).0, [0, 255, 0, 255]);
+    // Its reflection would be here.
+    let [r, g, b, _] = image.get_pixel(100, 100).0;
+    assert!(r > 180 && g < 60 && b < 60, "expected red, got {r} {g} {b}");
+}
+
+struct Shell {
+    sidebar: bool,
+    inspector: bool,
+    window: bool,
+    clicked: u32,
+    safe: Rect,
+    row: f32,
+}
+
+fn shell(size: [f32; 2]) -> Harness<'static, Shell> {
+    common::builder(size, Theme::Light).build_ui_state(
+        |ui, state: &mut Shell| {
+            let all = ui.ctx().content_rect();
+            let builder = egui::UiBuilder::new().max_rect(all);
+            ui.scope_builder(builder, |ui| {
+                AppShell::new().show(ui, |shell| {
+                    let sidebar = Sidebar::new(&mut state.sidebar);
+                    shell.sidebar(sidebar.collapse(SidebarCollapse::Offcanvas), |bar| {
+                        bar.item(SidebarItem::new("Photos"));
+                    });
+                    shell.inspector(state.inspector, "Details", |ui| ui.label("12 MB"));
+                    shell.toolbar(|bar| {
+                        bar.title("Library");
+                        bar.flexible_space();
+                        bar.group(|ui| ui.add(Button::icon("★", "Favourite").ghost()));
+                    });
+                    state.safe = shell.safe_area();
+                    shell.page("library", |page| {
+                        page.hero(
+                            200.0,
+                            |ui, rect| {
+                                let red = Color32::from_rgb(220, 30, 30);
+                                ui.painter().rect_filled(rect, 0.0, red);
+                            },
+                            |_| {},
+                        );
+                        // As wide as the window, so it goes on beneath the sidebar.
+                        let wide = ui_button(page.ui, "Wide");
+                        state.clicked += u32::from(wide.clicked());
+                        state.row = wide.rect.top();
+                        page.section(|ui| {
+                            for i in 0..60 {
+                                ui.label(format!("Row {i}"));
+                            }
+                        });
+                    });
+                });
+            });
+            if state.window {
+                egui::Window::new("Floating")
+                    .fixed_pos([20.0, 220.0])
+                    .show(ui.ctx(), |ui| ui.label("On top"));
+            }
+        },
+        Shell {
+            sidebar: true,
+            inspector: false,
+            window: false,
+            clicked: 0,
+            safe: Rect::NOTHING,
+            row: 0.0,
+        },
+    )
+}
+
+fn ui_button(ui: &mut egui::Ui, text: &str) -> egui::Response {
+    let size = vec2(ui.available_width(), 40.0);
+    ui.add(egui::Button::new(text).min_size(size))
+}
+
+fn click(harness: &mut Harness<'_, Shell>, x: f32, y: f32) {
+    harness.hover_at(pos2(x, y));
+    harness.drag_at(pos2(x, y));
+    harness.drop_at(pos2(x, y));
+    harness.run_steps(3);
+}
+
+fn scroll(harness: &mut Harness<'_, Shell>, x: f32) {
+    harness.hover_at(pos2(x, 350.0));
+    harness.run_steps(2);
+    harness.event(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: vec2(0.0, -100.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: Default::default(),
+    });
+    harness.run_steps(40);
+}
+
+#[test]
+fn shell_keeps_a_safe_area_between_its_panels() {
+    let mut harness = shell([1000.0, 600.0]);
+    harness.run_steps(40);
+    let toolbar = 64.0;
+    let safe = |left: f32, right: f32| Rect::from_min_max(pos2(left, toolbar), pos2(right, 600.0));
+    assert_eq!(harness.state().safe, safe(260.0, 1000.0));
+    harness.state_mut().inspector = true;
+    harness.run_steps(40);
+    assert_eq!(harness.state().safe, safe(260.0, 720.0));
+    harness.get_by_label("12 MB");
+    let star = harness.get_by_label("Favourite").rect();
+    assert_eq!(star.right(), 720.0 - 10.0 - 4.0);
+    harness.state_mut().sidebar = false;
+    harness.run_steps(40);
+    assert_eq!(harness.state().safe, safe(0.0, 720.0));
+}
+
+#[test]
+fn shell_panels_cover_a_page_that_is_too_narrow_for_them() {
+    for width in [160.0, 420.0, 560.0] {
+        let mut harness = shell([width, 500.0]);
+        harness.state_mut().inspector = true;
+        harness.run_steps(40);
+        harness.render().expect("render");
+        let safe = harness.state().safe;
+        assert!(safe.width() >= width.min(320.0), "{width}: {safe}");
+    }
+}
+
+#[test]
+fn shell_page_gets_no_clicks_or_scrolling_through_the_sidebar() {
+    let mut harness = shell([1000.0, 600.0]);
+    harness.run_steps(40);
+    let top = harness.state().row;
+    click(&mut harness, 120.0, top + 20.0);
+    assert_eq!(harness.state().clicked, 0);
+    click(&mut harness, 600.0, top + 20.0);
+    assert_eq!(harness.state().clicked, 1);
+
+    scroll(&mut harness, 120.0);
+    assert_eq!(harness.state().row, top);
+    scroll(&mut harness, 600.0);
+    assert!(harness.state().row < top - 50.0);
+}
+
+#[test]
+fn shell_stays_under_windows() {
+    let mut harness = shell([1000.0, 600.0]);
+    harness.state_mut().window = true;
+    harness.run_steps(40);
+    // A click brings a layer to the front, but only among those of its kind.
+    click(&mut harness, 120.0, 500.0);
+    let label = harness.get_by_label("On top").rect().center();
+    let layer = harness.ctx.layer_id_at(label).expect("a layer");
+    assert_eq!(layer.order, egui::Order::Middle);
+}
+
+#[test]
+fn shell_reflects_the_picture_beneath_the_sidebar() {
+    let mut harness = shell([1000.0, 600.0]);
+    harness.run_steps(40);
+    // In the gap beside the sidebar and in its shadow, below the toolbar.
+    let image = harness.render().expect("render");
+    let [r, g, b, _] = image.get_pixel(2 * 4, 2 * 140).0;
+    assert!(r > 120 && g < 60 && b < 60, "expected red, got {r} {g} {b}");
+}
+
+#[test]
+fn shell_darkens_a_white_picture_behind_its_text() {
+    let mut harness: Harness<'_> = common::builder([600.0, 400.0], Theme::Light).build_ui(|ui| {
+        AppShell::new().show(ui, |shell| {
+            shell.page("photo", |page| {
+                page.hero(
+                    300.0,
+                    |ui, rect| {
+                        ui.painter().rect_filled(rect, 0.0, Color32::WHITE);
+                    },
+                    |ui| ui.label("Snow"),
+                );
+            });
+        });
+    });
+    harness.run_steps(4);
+    let text = harness.get_by_label("Snow").rect();
+    let image = harness.render().expect("render");
+    let (x, y) = (2.0 * (text.right() + 20.0), 2.0 * text.center().y);
+    // White on this gray is 4.6:1.
+    assert!(image.get_pixel(x as u32, y as u32).0[0] <= 118);
+}
+
+#[test]
+fn shell_works_without_transparency() {
+    let mut harness = shell([1000.0, 600.0]);
+    GlassTheme {
+        reduce_transparency: true,
+        ..Default::default()
+    }
+    .apply(&harness.ctx);
+    harness.run_steps(40);
+    let image = harness.render().expect("render");
+    let page = GlassTheme::default().light.page;
+    assert_eq!(image.get_pixel(2 * 4, 2 * 140).0[..3], page.to_array()[..3]);
+}
+
+#[test]
+fn icon_buttons_are_round_and_have_a_name() {
+    let mut harness = Harness::new_ui(|ui| {
+        ui.add(Button::icon("★", "Favourite"));
+    });
+    harness.run();
+    let size = harness.get_by_label("Favourite").rect().size();
+    assert_eq!(size.x, size.y);
 }
