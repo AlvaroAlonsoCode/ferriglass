@@ -459,6 +459,10 @@ impl SidebarUi<'_> {
             ui.ctx()
                 .accesskit_node_builder(response.id, |node| node.set_expanded(open));
         }
+        if let Some(help) = help.clone() {
+            ui.ctx()
+                .accesskit_node_builder(response.id, |node| node.set_description(help));
+        }
 
         if ui.is_rect_visible(space) {
             let rect = space.with_min_x(space.left() + self.indent * expanded);
