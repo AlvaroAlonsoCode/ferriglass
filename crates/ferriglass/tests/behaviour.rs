@@ -663,3 +663,47 @@ fn icon_buttons_are_round_and_have_a_name() {
     let size = harness.get_by_label("Favourite").rect().size();
     assert_eq!(size.x, size.y);
 }
+
+#[test]
+fn sidebar_takes_the_clicks_on_its_empty_part() {
+    let clicks = Cell::new(0);
+    let mut harness = Harness::builder().with_size([500.0, 300.0]).build_ui(|ui| {
+        // A background that reacts to clicks, painted before the sidebar as its docs ask.
+        let all = ui.ctx().content_rect();
+        let id = egui::Id::unique("background");
+        if ui.interact(all, id, egui::Sense::click()).clicked() {
+            clicks.set(clicks.get() + 1);
+        }
+        Sidebar::new(&mut true).show(ui, |bar| bar.item(SidebarItem::new("Photos")));
+    });
+    harness.run();
+    for (x, expected) in [(120.0, 0), (400.0, 1)] {
+        harness.hover_at(pos2(x, 200.0));
+        harness.drag_at(pos2(x, 200.0));
+        harness.drop_at(pos2(x, 200.0));
+        harness.run();
+        assert_eq!(clicks.get(), expected);
+    }
+}
+
+#[test]
+fn sidebar_lists_do_not_fade_to_grey() {
+    let ends = |rows: usize| {
+        let mut harness: Harness<'_> =
+            common::builder([300.0, 240.0], Theme::Light).build_ui(move |ui| {
+                let all = ui.ctx().content_rect();
+                ui.painter().rect_filled(all, 0.0, Color32::RED);
+                Sidebar::new(&mut true).show(ui, |bar| {
+                    bar.content(|bar| {
+                        for _ in 0..rows {
+                            bar.ui.add_space(20.0);
+                        }
+                    });
+                });
+            });
+        harness.run_steps(3);
+        let image = harness.render().expect("render");
+        image.get_pixel(2 * 130, 2 * 208).0
+    };
+    assert_eq!(ends(1), ends(60));
+}

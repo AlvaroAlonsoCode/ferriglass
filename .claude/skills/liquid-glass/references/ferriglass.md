@@ -121,6 +121,9 @@ Register `name` in all of these. Tests fail if one is missing, except for the la
 
 `UPDATE_SNAPSHOTS=1 cargo test -p ferriglass --test inventory` redraws the overview with it.
 
+In `behaviour.rs`, use `common::builder` only when the test reads pixels, and then a small window and a
+few frames: CI draws in software, and on Windows that is slow enough to time out.
+
 The images are only compared on macOS. On Linux, install `mesa-vulkan-drivers` and change
 `target_os = "macos"` to `"linux"` in a scratch copy to look at them; don't commit those. When CI fails
 on macOS because of a change you meant, its `screenshots` artifact has the new images.
