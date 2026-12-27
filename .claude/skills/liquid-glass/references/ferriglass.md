@@ -145,7 +145,8 @@ on macOS because of a change you meant, its `screenshots` artifact has the new i
 ## 5. Changing a material
 
 `Material` is in `theme.rs` and the shading in `glass.wgsl`. `Placed::uniform` in `render.rs` has to
-send the fields in the order the shader declares them.
+send the fields in the order the shader declares them. `MAX_PARTS` and the array in the shader have to
+match too.
 
 `luma` is the range of brightness the background is squeezed into before the tint. It matters most for
 legibility: raise the first number in light mode, or lower the second in dark mode, when text is

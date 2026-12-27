@@ -59,9 +59,17 @@ If you turn on multisampling or a depth buffer, use `install_with` with the same
   <img alt="All the components, each over a colourful background" src="docs/images/components_light.png">
 </picture>
 
-App shell, Avatar, Badge, Button, Card, Checkbox, Dialog, Dropdown menu, Input, Label, List, Popover,
-Search field, Select, Separator, Sheet, Sidebar, Skeleton, Slider, Switch, Tabs, Textarea, Toolbar and
-Tooltip. Each has a Cargo feature of the same name, all on by default. To build your own, start from `ferriglass::Glass`,
+App shell, Avatar, Badge, Button, Card, Checkbox, Dialog, Dropdown menu, Expanding button, Input,
+Label, List, Popover, Search field, Select, Separator, Sheet, Sidebar, Skeleton, Slider, Switch, Tabs, Textarea, Toolbar and
+Tooltip. Each has a Cargo feature of the same name, all on by default.
+
+Shapes in a `GlassContainer` [flow into each other](docs/components.md#glass-that-merges) when they come
+close:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="crates/ferriglass/tests/snapshots/merging_dark.png">
+  <img alt="Pairs of glass discs, from apart to joined, and a button joined to a panel" src="crates/ferriglass/tests/snapshots/merging_light.png">
+</picture> To build your own, start from `ferriglass::Glass`,
 and use `Glass::is_under` to avoid putting glass on glass.
 
 ### Copy them into your app

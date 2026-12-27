@@ -1,9 +1,12 @@
 use egui::{
     Color32, CornerRadius, Frame, InnerResponse, Margin, Painter, Rect, Shape, Stroke, StrokeKind,
-    Ui, UiBuilder, UiStackInfo, epaint::RectShape,
+    Ui, UiBuilder, UiStackInfo, epaint::RectShape, lerp,
 };
 
-use crate::{GlassTheme, Material, render};
+use crate::{
+    GlassTheme, Material,
+    render::{self, MAX_PARTS, Part},
+};
 
 const TAG: &str = "ferriglass";
 
@@ -16,6 +19,8 @@ pub struct Glass {
     inner_margin: Margin,
     pub(crate) mirror: Option<f32>,
     pub(crate) fade: f32,
+    pub(crate) blend: f32,
+    opening: Option<(Rect, f32)>,
 }
 
 impl Glass {
@@ -26,6 +31,8 @@ impl Glass {
             inner_margin: Margin::ZERO,
             mirror: None,
             fade: 0.0,
+            blend: 0.0,
+            opening: None,
         }
     }
 
@@ -50,6 +57,13 @@ impl Glass {
     /// Disappear gradually over this height at the bottom, for content that scrolls under a bar.
     pub fn fade(mut self, height: f32) -> Self {
         self.fade = height;
+        self
+    }
+
+    /// Grow out of `from`, such as the button that opened it, as `progress` goes from 0 to 1.
+    /// [`crate::parts::opening`] keeps track of the progress.
+    pub fn opening(mut self, from: Rect, progress: f32) -> Self {
+        self.opening = (progress < 1.0).then_some((from, progress.max(0.0)));
         self
     }
 
@@ -82,6 +96,10 @@ impl Glass {
             }
             ui.scope_builder(builder, |ui| {
                 ui.visuals_mut().override_text_color = Some(text);
+                if let Some((_, progress)) = self.opening {
+                    // Late, when there is glass beneath most of it.
+                    ui.multiply_opacity(progress.powi(3));
+                }
                 content(ui)
             })
             .inner
@@ -93,7 +111,15 @@ impl Glass {
 
     /// The shape to hand to a painter, for glass that goes behind something already laid out.
     pub fn shape(&self, painter: &Painter, rect: Rect) -> Shape {
-        let radius = self.radius.min(rect.size().min_elem() / 2.0).max(0.0);
+        let (rect, radius) = match self.opening {
+            Some((from, progress)) => {
+                let start = from.size().min_elem() / 2.0;
+                let radius = lerp(start..=self.radius, progress);
+                (from.lerp_towards(&rect, progress), radius)
+            }
+            None => (rect, self.radius),
+        };
+        let radius = radius.min(rect.size().min_elem() / 2.0).max(0.0);
         if painter.opacity() <= 0.0 || !rect.is_positive() {
             return Shape::Noop;
         }
@@ -101,7 +127,7 @@ impl Glass {
         if !theme.reduce_transparency
             && !theme.increase_contrast
             && let Some(shape) =
-                render::glass_shape(painter.ctx(), rect, radius, *self, painter.opacity())
+                render::glass_shape(painter.ctx(), rect, radius, *self, painter.opacity(), &[])
         {
             return shape;
         }
@@ -130,5 +156,94 @@ impl Glass {
             StrokeKind::Inside,
         )
         .into()
+    }
+}
+
+/// Glass shapes that flow into each other, like drops, when they come close.
+///
+/// They are drawn as one surface, so they never show each other through the glass. Move them a
+/// little every frame to have one come out of another.
+#[derive(Clone, Debug)]
+#[must_use = "call show or paint"]
+pub struct GlassContainer {
+    glass: Glass,
+    parts: Vec<Part>,
+}
+
+impl GlassContainer {
+    pub fn new(material: Material) -> Self {
+        Self {
+            glass: Glass::new(material),
+            parts: Vec::new(),
+        }
+        .spacing(12.0)
+    }
+
+    /// Shapes closer than this join. At 0 they only do when they touch.
+    pub fn spacing(mut self, spacing: f32) -> Self {
+        // Two edges meet halfway once each has moved a quarter of the blend.
+        self.glass.blend = 2.0 * spacing.max(0.0);
+        self
+    }
+
+    /// Add a shape. As in [`Glass::radius`], a large radius gives a capsule.
+    ///
+    /// There is room for 16. Any after that are left out, with a panic in debug builds.
+    pub fn add(&mut self, rect: Rect, radius: f32) {
+        let full = self.parts.len() >= MAX_PARTS;
+        debug_assert!(!full, "a GlassContainer holds {MAX_PARTS} shapes at most");
+        if rect.is_positive() && !full {
+            let radius = radius.min(rect.size().min_elem() / 2.0).max(0.0);
+            self.parts.push((rect, radius));
+        }
+    }
+
+    /// Run `content`, which adds the shapes, and put the glass behind what it painted.
+    pub fn show<R>(
+        mut self,
+        ui: &mut Ui,
+        content: impl FnOnce(&mut Ui, &mut Self) -> R,
+    ) -> InnerResponse<R> {
+        let background = ui.painter().add(Shape::Noop);
+        let mut builder = UiBuilder::new();
+        if self.glass.material.is_glass() {
+            builder = builder.ui_stack_info(Glass::stack_info());
+        }
+        let result = ui.scope_builder(builder, |ui| content(ui, &mut self));
+        let shape = self.shape(ui.painter());
+        ui.painter().set(background, shape);
+        result
+    }
+
+    /// Paint the shapes over everything painted so far.
+    pub fn paint(&self, painter: &Painter) {
+        painter.add(self.shape(painter));
+    }
+
+    /// The shape to hand to a painter, for glass that goes behind something already laid out.
+    pub fn shape(&self, painter: &Painter) -> Shape {
+        if painter.opacity() <= 0.0 {
+            return Shape::Noop;
+        }
+        let theme = GlassTheme::get(painter.ctx());
+        let solid = theme.reduce_transparency || theme.increase_contrast;
+        let bounds = self
+            .parts
+            .iter()
+            .fold(Rect::NOTHING, |all, part| all | part.0);
+        if !bounds.is_positive() {
+            return Shape::Noop;
+        }
+        let radius = self.parts.iter().map(|part| part.1).fold(0.0, f32::max);
+        let (ctx, opacity) = (painter.ctx(), painter.opacity());
+        if !solid
+            && let Some(shape) =
+                render::glass_shape(ctx, bounds, radius, self.glass, opacity, &self.parts)
+        {
+            return shape;
+        }
+        let plain =
+            |&(rect, radius): &Part| self.glass.fallback(rect, radius, theme.increase_contrast);
+        Shape::Vec(self.parts.iter().map(plain).collect())
     }
 }

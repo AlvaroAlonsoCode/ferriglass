@@ -18,6 +18,7 @@ const SOURCES: &[(&str, &str)] = sources![
     "checkbox",
     "dialog",
     "dropdown_menu",
+    "expanding_button",
     "input",
     "label",
     "list",

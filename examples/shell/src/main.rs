@@ -9,6 +9,7 @@ use ferriglass::{
         app_shell::{AppShell, PageUi},
         badge::Badge,
         button::Button,
+        expanding_button::ExpandingButton,
         list::{List, ListRow},
         sidebar::{Sidebar, SidebarCollapse, SidebarItem, sidebar_trigger},
         slider::Slider,
@@ -42,6 +43,7 @@ struct Shell {
     favourites: [bool; PLACES.len()],
     offline: bool,
     distance: f32,
+    more: bool,
 }
 
 fn main() -> eframe::Result {
@@ -125,6 +127,7 @@ impl Shell {
             favourites: [true, false, false, true, false, false],
             offline: true,
             distance: 0.4,
+            more: true,
         }
     }
 
@@ -138,7 +141,14 @@ impl Shell {
                 ui.label(RichText::new(name).size(size).strong());
                 ui.label(format!("{height} m above the sea"));
                 ui.add_space(8.0);
-                ui.add(Button::new("Plan a visit").prominent());
+                ui.horizontal(|ui| {
+                    ui.add(Button::new("Plan a visit").prominent());
+                    let more = ExpandingButton::new(&mut self.more, "➕", "More")
+                        .action("📷", "Add a photo")
+                        .action("✏", "Write a note")
+                        .action("📋", "Copy link");
+                    more.show(ui);
+                });
             },
         );
         page.ui.add_space(18.0);

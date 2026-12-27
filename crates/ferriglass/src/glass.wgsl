@@ -1,3 +1,10 @@
+struct Part {
+    center: vec2<f32>,
+    half_size: vec2<f32>,
+    // Only x is used; the rest is padding.
+    radius: vec4<f32>,
+};
+
 struct Glass {
     screen: vec2<f32>,
     center: vec2<f32>,
@@ -21,6 +28,11 @@ struct Glass {
     mirrored: f32,
     // Height at the bottom over which the glass disappears.
     fade: f32,
+    // How far apart two parts still pull at each other.
+    blend: f32,
+    // 0 for a single rectangle.
+    count: vec4<u32>,
+    parts: array<Part, 16>,
 };
 
 @group(0) @binding(0) var<uniform> glass: Glass;
@@ -35,18 +47,49 @@ fn vs_glass(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
     return vec4<f32>(ndc.x, -ndc.y, 0.0, 1.0);
 }
 
-fn distance_to_edge(p: vec2<f32>) -> f32 {
-    let q = abs(p) - glass.half_size + glass.radius;
-    return length(max(q, vec2<f32>(0.0))) + min(max(q.x, q.y), 0.0) - glass.radius;
+fn box_distance(p: vec2<f32>, half_size: vec2<f32>, radius: f32) -> f32 {
+    let q = abs(p) - half_size + radius;
+    return length(max(q, vec2<f32>(0.0))) + min(max(q.x, q.y), 0.0) - radius;
 }
 
-fn edge_normal(p: vec2<f32>) -> vec2<f32> {
-    let q = abs(p) - glass.half_size + glass.radius;
+fn box_normal(p: vec2<f32>, half_size: vec2<f32>, radius: f32) -> vec2<f32> {
+    let q = abs(p) - half_size + radius;
     let side = select(vec2<f32>(-1.0), vec2<f32>(1.0), p >= vec2<f32>(0.0));
     if q.x > 0.0 && q.y > 0.0 {
         return normalize(q) * side;
     }
     return select(vec2<f32>(0.0, side.y), vec2<f32>(side.x, 0.0), q.x > q.y);
+}
+
+/// The normal in xy and the distance to the edge in z, for a position relative to the centre.
+fn surface(p: vec2<f32>) -> vec3<f32> {
+    if glass.count.x == 0u {
+        return vec3<f32>(
+            box_normal(p, glass.half_size, glass.radius),
+            box_distance(p, glass.half_size, glass.radius),
+        );
+    }
+    var merged = vec3<f32>(0.0, 0.0, 1e6);
+    for (var i = 0u; i < glass.count.x; i++) {
+        let part = glass.parts[i];
+        let q = p + glass.center - part.center;
+        let next = vec3<f32>(
+            box_normal(q, part.half_size, part.radius.x),
+            box_distance(q, part.half_size, part.radius.x),
+        );
+        // Edges that face the same way aren't pulled together, or a shape on top of another
+        // would make both swell.
+        let blend = glass.blend * clamp(1.0 - dot(merged.xy, next.xy), 0.0, 1.0);
+        let mixed = max(blend - abs(merged.z - next.z), 0.0) / max(blend, 1e-4);
+        let near = select(next, merged, merged.z < next.z);
+        let far = select(merged, next, merged.z < next.z);
+        merged = vec3<f32>(
+            mix(near.xy, far.xy, 0.5 * mixed),
+            near.z - 0.25 * mixed * mixed * blend,
+        );
+    }
+    // Normals cancel out in the middle of a neck. Leaving them short there avoids a crease.
+    return vec3<f32>(merged.xy / max(length(merged.xy), 0.5), merged.z);
 }
 
 // B-spline filtering hides the blocks that plain bilinear leaves in the small mips.
@@ -93,13 +136,17 @@ fn sample_backdrop(position: vec2<f32>, blur: f32) -> vec3<f32> {
 /// Premultiplied, in gamma space like the rest of egui.
 fn shade(position: vec2<f32>) -> vec4<f32> {
     let p = position - glass.center;
-    let d = distance_to_edge(p);
+    let edge = surface(p);
+    let d = edge.z;
     let inside = clamp(0.5 - d, 0.0, 1.0);
 
-    let drop = distance_to_edge(p - vec2<f32>(0.0, glass.shadow_blur * 0.3));
-    let spread = max(glass.shadow_blur, 1.0);
-    let falloff = 1.0 - smoothstep(-spread, spread, drop);
-    let shadow = vec4<f32>(0.0, 0.0, 0.0, glass.shadow * falloff * (1.0 - inside));
+    var shadow = vec4<f32>(0.0);
+    if inside < 1.0 {
+        let drop = surface(p - vec2<f32>(0.0, glass.shadow_blur * 0.3)).z;
+        let spread = max(glass.shadow_blur, 1.0);
+        let falloff = 1.0 - smoothstep(-spread, spread, drop);
+        shadow.a = glass.shadow * falloff * (1.0 - inside);
+    }
     if inside <= 0.0 {
         return shadow * glass.opacity;
     }
@@ -111,7 +158,7 @@ fn shade(position: vec2<f32>) -> vec4<f32> {
     let blur = glass.blur * strength;
 
     let depth = max(-d, 0.0);
-    let normal = edge_normal(p);
+    let normal = edge.xy;
     let rim = clamp(1.0 - depth / max(glass.bevel, 1.0), 0.0, 1.0);
     // The slope of a rounded bevel: flat in the middle, steep at the edge.
     let bend = (1.0 - sqrt(max(1.0 - rim * rim, 0.0))) * glass.refraction;

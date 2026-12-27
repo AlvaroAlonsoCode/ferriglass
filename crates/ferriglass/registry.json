@@ -8,6 +8,7 @@
     { "name": "checkbox", "description": "Checkbox with its label", "dependencies": [] },
     { "name": "dialog", "description": "Modal window that dims the page", "dependencies": ["button"] },
     { "name": "dropdown_menu", "description": "List of actions that opens from a button", "dependencies": [] },
+    { "name": "expanding_button", "description": "Round button whose actions flow out of it", "dependencies": ["button", "tooltip"] },
     { "name": "input", "description": "Single-line text field", "dependencies": [] },
     { "name": "label", "description": "Caption, help and error text for a form field", "dependencies": [] },
     { "name": "list", "description": "Grouped rows for settings and details", "dependencies": [] },

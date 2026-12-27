@@ -29,7 +29,14 @@ use crate::{
 const MAX_BATCHES: u32 = 4;
 const MAX_MIPS: u32 = 7;
 const SCENE_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-const UNIFORM_FLOATS: usize = 28;
+/// How many shapes can merge into one. Matches the array in the shader.
+pub(crate) const MAX_PARTS: usize = 16;
+const PARTS_AT: usize = 32;
+const PART_FLOATS: usize = 8;
+const UNIFORM_FLOATS: usize = PARTS_AT + MAX_PARTS * PART_FLOATS;
+
+/// A rounded rectangle that merges with the others of its group.
+pub(crate) type Part = (Rect, f32);
 
 /// Set up glass rendering. Call it once at startup, before the first frame.
 ///
@@ -53,6 +60,7 @@ pub(crate) fn glass_shape(
     radius: f32,
     glass: Glass,
     opacity: f32,
+    parts: &[Part],
 ) -> Option<Shape> {
     let viewport = ctx.viewport_id();
     ctx.with_plugin(|plugin: &mut GlassPlugin| {
@@ -69,6 +77,7 @@ pub(crate) fn glass_shape(
                 radius,
                 glass,
                 opacity,
+                parts: parts.to_vec(),
                 slot,
                 original: callback.clone(),
             },
@@ -117,6 +126,8 @@ struct Pending {
     radius: f32,
     glass: Glass,
     opacity: f32,
+    /// Empty for a single rectangle.
+    parts: Vec<Part>,
     slot: Slot,
     /// Keeps the key unique, and shows how the layer was moved or scaled since.
     original: PaintCallback,
@@ -280,8 +291,7 @@ impl GlassPlugin {
             .shapes
             .iter()
             .map(|s| Item {
-                rect: (s.transform_after_tessellation * s.shape.visual_bounding_rect())
-                    .intersect(s.clip_rect),
+                rect: (s.transform_after_tessellation * bounds(&s.shape)).intersect(s.clip_rect),
                 glass: false,
                 reads: None,
             })
@@ -315,11 +325,8 @@ impl GlassPlugin {
                 .push(Capture::new(&self.device, &self.pipelines, size));
         }
 
-        let stride = self
-            .device
-            .limits()
-            .min_uniform_buffer_offset_alignment
-            .max((UNIFORM_FLOATS * 4) as u32) as usize;
+        let align = self.device.limits().min_uniform_buffer_offset_alignment as usize;
+        let stride = (UNIFORM_FLOATS * 4).next_multiple_of(align);
         let mut uniforms = vec![0u8; stride * placed.len()];
         for (glass, bytes) in placed.iter().zip(uniforms.chunks_mut(stride)) {
             for (value, slot) in glass
@@ -402,6 +409,16 @@ impl GlassPlugin {
     }
 }
 
+/// egui's bounds for a text without any visible letters end up covering the whole window, which would
+/// put all glass a layer higher.
+fn bounds(shape: &Shape) -> Rect {
+    match shape {
+        Shape::Text(text) if !text.galley.mesh_bounds.is_positive() => Rect::NOTHING,
+        Shape::Vec(shapes) => shapes.iter().map(bounds).fold(Rect::NOTHING, |a, b| a | b),
+        shape => shape.visual_bounding_rect(),
+    }
+}
+
 /// Other callbacks expect resources from the app's renderer, so they can't be replayed.
 fn without_callbacks(shape: &Shape) -> Option<Shape> {
     match shape {
@@ -447,6 +464,7 @@ impl Placed {
             radius,
             glass,
             opacity,
+            parts,
             ..
         } = &self.pending;
         let m = &glass.material;
@@ -456,7 +474,8 @@ impl Placed {
         let half = self.rect.size() * pixels_per_point / 2.0;
         let radius = radius * px;
         let [r, g, b, a] = m.tint.to_srgba_unmultiplied().map(|c| c as f32 / 255.0);
-        [
+        let mut uniform = [0.0; UNIFORM_FLOATS];
+        uniform[..PARTS_AT].copy_from_slice(&[
             screen[0] as f32,
             screen[1] as f32,
             center.x,
@@ -485,8 +504,20 @@ impl Placed {
             mirror.unwrap_or(0.0) * pixels_per_point,
             if mirror.is_some() { 1.0 } else { 0.0 },
             glass.fade * px,
+            glass.blend * px,
+            f32::from_bits(parts.len() as u32),
             0.0,
-        ]
+            0.0,
+            0.0,
+        ]);
+        let slots = uniform[PARTS_AT..].chunks_mut(PART_FLOATS);
+        for (&(rect, radius), slot) in parts.iter().zip(slots) {
+            let from_corner = (rect.center() - self.pending.rect.min) * self.scale;
+            let center = (self.rect.min + from_corner) * pixels_per_point;
+            let half = rect.size() * px / 2.0;
+            slot[..5].copy_from_slice(&[center.x, center.y, half.x, half.y, radius * px]);
+        }
+        uniform
     }
 }
 
@@ -741,5 +772,32 @@ impl Pipelines {
                 },
             ],
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::{FontId, pos2};
+
+    #[test]
+    fn invisible_text_covers_nothing() {
+        let ctx = Context::default();
+        let mut output = ctx.run_ui(Default::default(), |ui| {
+            let text = |text: &str| {
+                let font = FontId::proportional(14.0);
+                let galley = ui
+                    .painter()
+                    .layout_no_wrap(text.into(), font, Color32::WHITE);
+                Shape::galley(pos2(10.0, 10.0), galley, Color32::WHITE)
+            };
+            let window = Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(100.0, 100.0));
+            for invisible in ["", " "] {
+                assert!(!bounds(&text(invisible)).intersect(window).is_positive());
+            }
+            let both = bounds(&Shape::Vec(vec![text(""), text("Ferris")]));
+            assert!(both.is_finite() && both.is_positive());
+        });
+        output.textures_delta.clear();
     }
 }

@@ -1,6 +1,6 @@
 use egui::{Frame, InnerResponse, Popup, PopupCloseBehavior, RectAlign, Response, Ui};
 
-use crate::{Glass, GlassTheme};
+use crate::{Glass, GlassTheme, parts::opening};
 
 /// Glass content that opens when its trigger is clicked.
 #[must_use = "call show"]
@@ -31,6 +31,7 @@ impl<'a> Popover<'a> {
 
     /// Returns `None` while the popover is closed.
     pub fn show<R>(self, content: impl FnOnce(&mut Ui) -> R) -> Option<InnerResponse<R>> {
+        let progress = opening(self.trigger);
         Popup::from_toggle_button_response(self.trigger)
             .align(self.align)
             .close_behavior(self.close)
@@ -42,6 +43,7 @@ impl<'a> Popover<'a> {
                 Glass::new(colors.glass.panel)
                     .radius(theme.radius.menu)
                     .inner_margin(theme.padding * 0.8)
+                    .opening(self.trigger.interact_rect, progress)
                     .show(ui, content)
                     .inner
             })
