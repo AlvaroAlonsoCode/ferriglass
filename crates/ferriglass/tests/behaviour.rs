@@ -29,6 +29,7 @@ use ferriglass::{
         textarea::Textarea,
         toolbar::{Toolbar, ToolbarAction},
         tooltip::tooltip,
+        wheel::Wheel,
     },
 };
 
@@ -140,6 +141,80 @@ fn expanding_button_reports_the_action() {
     assert_eq!(picked.get(), Some(1));
     assert!(!*harness.state());
     assert!(harness.query_by_label("Note").is_none());
+}
+
+#[test]
+fn wheel_turns_in_every_way() {
+    let mut harness = Harness::new_ui_state(
+        |ui, value| {
+            Wheel::new(value, "Seconds")
+                .options(0..10, |v| format!("{v} s"))
+                .show(ui);
+        },
+        4,
+    );
+    harness.run();
+    let wheel = harness.get_by_label("Seconds").rect();
+    let at = |rows: f32| wheel.center() + vec2(0.0, rows * 25.0);
+
+    harness.get_by_label("Seconds").focus();
+    harness.key_press(Key::ArrowDown);
+    harness.run();
+    assert_eq!(*harness.state(), 5);
+
+    harness.drag_at(at(-1.0));
+    harness.drop_at(at(-1.0));
+    harness.run();
+    assert_eq!(*harness.state(), 4, "a click on the value above");
+
+    harness.drag_at(at(1.0));
+    harness.run_steps(2);
+    harness.hover_at(at(-1.0));
+    harness.run_steps(2);
+    harness.drop_at(at(-1.0));
+    harness.run();
+    assert_eq!(*harness.state(), 6, "dragged up by two rows");
+
+    for _ in 0..12 {
+        harness.key_press(Key::ArrowDown);
+        harness.run();
+    }
+    assert_eq!(*harness.state(), 9, "stops at the last value");
+}
+
+#[test]
+fn wheel_keeps_the_page_still() {
+    let top = Cell::new(0.0);
+    let mut harness = Harness::builder().with_size([200.0, 200.0]).build_ui_state(
+        |ui, value| {
+            let area = egui::ScrollArea::vertical().show(ui, |ui| {
+                Wheel::new(value, "Seconds")
+                    .options(0..40, |v| format!("{v} s"))
+                    .show(ui);
+                ui.add_space(900.0);
+            });
+            top.set(area.state.clamped_offset().y);
+        },
+        0,
+    );
+    let scroll = |harness: &mut Harness<'_, i32>, at| {
+        harness.hover_at(at);
+        harness.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: vec2(0.0, -80.0),
+            source: egui::MouseWheelSource::Wheel,
+            phase: egui::TouchPhase::Move,
+            modifiers: Default::default(),
+        });
+        harness.run_steps(20);
+    };
+    harness.run();
+    let wheel = harness.get_by_label("Seconds").rect();
+    scroll(&mut harness, wheel.center());
+    assert!(*harness.state() > 0);
+    assert_eq!(top.get(), 0.0);
+    scroll(&mut harness, wheel.center_bottom() + vec2(0.0, 40.0));
+    assert!(top.get() > 0.0, "elsewhere the page does scroll");
 }
 
 #[test]

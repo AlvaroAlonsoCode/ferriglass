@@ -66,3 +66,4 @@
 - Add `number_field`, for a number that people type or drag.
 - Sidebar items can have a second line with `SidebarItem::help`, and long names end in "…" instead of
   being cut off.
+- Add `wheel`, which picks one value from a series by scrolling, dragging or with the arrow keys.
