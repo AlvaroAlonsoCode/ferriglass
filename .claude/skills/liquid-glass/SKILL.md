@@ -59,7 +59,8 @@ layers apart. `examples/shell` is a complete one.
    theme or increased contrast.
 4. If it paints glass and can be placed inside other components, ask `Glass::is_under(ui)` and be
    flat when it's true.
-5. Register it, add a behaviour test and an example to the overview, then verify.
+5. Register it, add a behaviour test, then verify.
+6. Screenshot and document it, as below.
 
 ## Review
 
@@ -88,6 +89,7 @@ A review doesn't change files unless the user asked for fixes too.
    not in each file.
 3. Make the change, then verify. A change to a material affects every component, so look at the whole
    overview and not only at the one you were fixing.
+4. Screenshot and document it, as below.
 
 Common causes:
 
@@ -104,6 +106,30 @@ Common causes:
 | Row on a panel never looks pressed | the panel's background senses only drags | sense clicks and drags |
 | Grey band at the ends of a list on glass | egui's own scroll fade | `spacing_mut().scroll.fade.strength = 0.0` |
 
+## Screenshot and document
+
+Every new component and every update to one needs both, in the same pull request. People choose a
+component by its picture and its example, so one that is missing or out of date is as good as not
+there. The work isn't finished until all of these are true:
+
+- **Overview:** the tile in `tests/inventory.rs` shows the component as it is now, with any new option
+  worth seeing.
+- **Snapshot:** `tests/snapshots.rs` has it in light and dark. Add the state you changed if the existing
+  ones don't show it, such as open, held or halfway through an animation.
+- **Images looked at:** redraw them, then open each one that changed, in both modes. If the look was
+  meant to change and no image did, nothing shows the change yet: add a snapshot that does.
+- **`docs/components.md`:** what it's for, when to use something else, and an example that uses the
+  current API. For an update, correct the text and the example too.
+- **`README.md`:** the list of components, and anything it says or shows that is no longer true.
+- **`CHANGELOG.md`:** one line that users will understand, marked `Breaking:` if they have to change
+  their code.
+
+A change that nobody can see, such as a refactor or a fix to the keyboard, needs no new image: say so
+in the pull request, and still update the text where the behaviour is described.
+
+In an app that only uses ferriglass, take a screenshot of the screen in both modes and update
+whatever documentation the app has.
+
 ## Verify
 
 ```sh
@@ -115,9 +141,8 @@ cargo test --workspace --locked             # must pass without redrawing
 
 Redrawing makes the image tests pass whatever they show, so open the new images and look at them:
 `docs/images/components_{light,dark}.png`, the snapshots of both examples and any component you
-changed. The
-contrast test is the one that can't be redrawn away. If it fails, change the material or the colour,
-not the threshold.
+changed. The contrast test is the one that can't be redrawn away. If it fails, change the material or
+the colour, not the threshold.
 
 In an app that only uses ferriglass there is no such suite: run the app or its own tests, and look
 at the screen in both modes.

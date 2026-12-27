@@ -120,7 +120,7 @@ The component is one file that uses only the public API: `use crate::{Glass, Gla
 separate `use super::other::…;` line for each sibling. The command line tool copies that file into apps, so anything private
 would break there.
 
-Register `name` in all of these. Tests fail if one is missing, except for the last three:
+Register `name` in all of these. Tests fail if one is missing, except for the last four, so check those yourself:
 
 1. `crates/ferriglass/src/components/name.rs`
 2. `crates/ferriglass/src/components/mod.rs`, behind `#[cfg(feature = "name")]`
@@ -130,10 +130,12 @@ Register `name` in all of these. Tests fail if one is missing, except for the la
 6. `docs/components.md`: a `## Name` section with a line of description, a link and an example
 7. `example` in `crates/ferriglass/tests/inventory.rs`, which draws the overview
 8. `crates/ferriglass/tests/behaviour.rs`: a test of what it does
-9. The list in `README.md`
-10. `CHANGELOG.md`
+9. `crates/ferriglass/tests/snapshots.rs`: a picture of it in light and dark, with `both_modes`
+10. The list in `README.md`
+11. `CHANGELOG.md`
 
-`UPDATE_SNAPSHOTS=1 cargo test -p ferriglass --test inventory` redraws the overview with it.
+`UPDATE_SNAPSHOTS=1 cargo test -p ferriglass --test inventory` redraws the overview with it, and
+`--test snapshots` its own pictures. An update to a component goes through 6 to 11 again.
 
 In `behaviour.rs`, use `common::builder` only when the test reads pixels, and then a small window and a
 few frames: CI draws in software, and on Windows that is slow enough to time out.
