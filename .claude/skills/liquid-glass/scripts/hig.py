@@ -1,69 +1,50 @@
 #!/usr/bin/env python3
-"""Print a page of Apple's Human Interface Guidelines as text: hig.py materials"""
-import json
+"""Print a page of Apple's documentation as text.
+
+    hig.py materials                      a page of the Human Interface Guidelines
+    hig.py swiftui/glasseffectcontainer   any other page, by its path under /documentation
+    hig.py https://developer.apple.com/…  either, by its address
+"""
 import re
 import subprocess
 import sys
 
-BASE = "https://developer.apple.com/tutorials/data/design/human-interface-guidelines/"
+SITE = "https://developer.apple.com/"
 
 
-def text(parts, refs):
-    out = ""
-    for part in parts or []:
-        kind = part.get("type")
-        if kind == "text":
-            out += part["text"]
-        elif kind == "codeVoice":
-            out += f"`{part['code']}`"
-        elif kind == "reference":
-            out += refs.get(part["identifier"], {}).get("title", "")
-        else:
-            out += text(part.get("inlineContent"), refs)
-    return out
+def address(page):
+    path = page.removeprefix(SITE).split("#")[0].split("?")[0].strip("/")
+    if not re.fullmatch(r"[A-Za-z0-9_():,.-]+(/[A-Za-z0-9_():,.-]+)*", path) or ".." in path:
+        return None
+    if path.startswith(("design/", "documentation/")):
+        return f"{SITE}{path}.md"
+    if "/" in path:
+        return f"{SITE}documentation/{path}.md"
+    return f"{SITE}design/human-interface-guidelines/{path}.md"
 
 
-def show(blocks, refs, prefix=""):
-    for block in blocks or []:
-        kind = block.get("type")
-        if kind == "heading":
-            print(f"\n{'#' * block['level']} {block['text']}")
-        elif kind == "paragraph":
-            line = text(block["inlineContent"], refs).strip()
-            if line:
-                print(prefix + line)
-        elif kind in ("unorderedList", "orderedList"):
-            for item in block["items"]:
-                show(item["content"], refs, prefix + "- ")
-        elif kind == "table":
-            for row in block["rows"]:
-                cells = [" ".join(text(b.get("inlineContent"), refs) for b in c) for c in row]
-                print(prefix + " | ".join(cells))
-        elif kind == "aside":
-            show(block["content"], refs, prefix + "> ")
-        elif kind == "tabNavigator":
-            for tab in block["tabs"]:
-                show(tab["content"], refs, prefix)
-        elif kind == "row":
-            for column in block["columns"]:
-                show(column["content"], refs, prefix)
+def clean(page):
+    """Leave out the metadata, the pictures and the footer."""
+    page = re.sub(r"\A\s*<!--.*?-->\s*", "", page, flags=re.S)
+    page = re.sub(r"^!\[.*\]\(.*\)\n?", "", page, flags=re.M)
+    page = re.split(r"\n---\s*\n+Copyright ", page)[0]
+    return re.sub(r"\n{3,}", "\n\n", page).strip()
 
 
 def main():
-    if len(sys.argv) != 2 or not re.fullmatch(r"[a-z0-9-]+", sys.argv[1]):
-        sys.exit("usage: hig.py <page>, such as materials, color, buttons or sidebars")
+    url = address(sys.argv[1]) if len(sys.argv) == 2 else None
+    if url is None:
+        sys.exit(__doc__.strip())
     # curl, because Python on macOS often has no certificates set up.
     result = subprocess.run(
-        ["curl", "-fsSL", "--max-time", "30", f"{BASE}{sys.argv[1]}.json"],
+        ["curl", "-fsSL", "--max-time", "30", url],
         capture_output=True,
         text=True,
         encoding="utf-8",
     )
     if result.returncode != 0:
-        sys.exit(f"could not read '{sys.argv[1]}': {result.stderr.strip()}")
-    page = json.loads(result.stdout)
-    for section in page.get("primaryContentSections", []):
-        show(section.get("content"), page.get("references", {}))
+        sys.exit(f"could not read {url}: {result.stderr.strip()}")
+    print(clean(result.stdout))
 
 
 if __name__ == "__main__":

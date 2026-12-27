@@ -24,7 +24,9 @@ contrast. `GlassTheme::get(ctx)` gives sizes: `radius`, `control_height`, `paddi
 | `field` | behind what people type or pick |
 | `track` | unfilled part of a slider or switch, outlines, separators |
 | `scrim` | dims the page behind a modal |
-| `regular`, `thick`, `clear`, `surface` | materials |
+| `page` | the window behind everything |
+| `regular`, `thick`, `clear` | liquid glass |
+| `surface`, `edge` | frosted, for content; blur without an edge or shadow, for a page under a bar |
 
 `accent` as text on glass is too faint, mostly in dark mode; that is what `accent_text` is for.
 
@@ -56,6 +58,22 @@ Coloured glass for the main action: `colors.regular.accented(colors.accent)`.
 Glass painted by hand with a `Ui` on top: give the builder `.ui_stack_info(Glass::stack_info())`, or
 the controls inside won't know. `sidebar.rs` does this.
 
+An app window: `AppShell`, with `sidebar`, `inspector` and `toolbar` first and `page` last. Inside the
+page, `hero`, `section` and `shelf` take care of what the panels cover; `safe_area` tells you where
+that is for anything else.
+
+The two effects it is built from work anywhere:
+
+```rust
+// Beside a picture: goes on as a blurred reflection of what is right of `x`.
+Glass::new(material).radius(0.0).mirror(x).paint(ui.painter(), beside);
+// Over the top of a page: blurs it, and lets go over the last 40 pt.
+Glass::new(colors.edge).radius(0.0).fade(40.0).paint(ui.painter(), bar);
+```
+
+Something that floats over the page but under windows gets a layer of its own, as in `ShellUi::layer`.
+In the page's own layer the wheel and clicks would go to the page beneath.
+
 A field: fill with `colors.field`, a 1 pt outline in `colors.track`, and a 2 pt `colors.accent` ring
 when focused. See `input.rs`.
 
@@ -73,11 +91,19 @@ seconds keeps moving for people who turned animations off.
 - An `Area` starts 600 pt wide. Set `default_width`.
 - The bundled fonts have no emoji without the `monochrome_emoji_fonts` feature.
 - Glass shows what was painted before it in the same frame. Paint the background first.
+- `RichText::strong` ignores `override_text_color`. Set `visuals.widgets.active.fg_stroke.color`, or
+  give the text its colour.
+- A `ScrollArea` paints a fade in the panel colour at its ends, which shows on glass. Set
+  `spacing_mut().scroll.fade.strength` to 0.
+- `ui.horizontal` centres each widget in the height so far, so taller ones step downwards. Use
+  `horizontal_top` for a row of glass.
+- A size that depends on what comes later is kept from the last pass in `ui.data`, followed by
+  `request_discard` when it changes. See `flexible_space` in `toolbar.rs`.
 
 ## 4. Adding a component
 
-The component is one file that uses only the public API: `use crate::{Glass, GlassTheme};`, and
-`super::other` for a sibling. The command line tool copies that file into apps, so anything private
+The component is one file that uses only the public API: `use crate::{Glass, GlassTheme};`, and a
+separate `use super::other::…;` line for each sibling. The command line tool copies that file into apps, so anything private
 would break there.
 
 Register `name` in all of these. Tests fail if one is missing, except for the last three:
@@ -94,6 +120,10 @@ Register `name` in all of these. Tests fail if one is missing, except for the la
 10. `CHANGELOG.md`
 
 `UPDATE_SNAPSHOTS=1 cargo test -p ferriglass --test inventory` redraws the overview with it.
+
+The images are only compared on macOS. On Linux, install `mesa-vulkan-drivers` and change
+`target_os = "macos"` to `"linux"` in a scratch copy to look at them; don't commit those. When CI fails
+on macOS because of a change you meant, its `screenshots` artifact has the new images.
 
 ## 5. Changing a material
 
