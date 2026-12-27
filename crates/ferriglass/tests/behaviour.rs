@@ -3,7 +3,7 @@ mod common;
 use std::cell::{Cell, RefCell};
 
 use egui::{Color32, Key, Rect, Theme, pos2, vec2};
-use egui_kittest::{Harness, kittest::Queryable as _};
+use egui_kittest::{Harness, HarnessBuilder, kittest::Queryable as _};
 use ferriglass::{
     Glass, GlassTheme,
     components::{
@@ -457,7 +457,16 @@ struct Shell {
 }
 
 fn shell(size: [f32; 2]) -> Harness<'static, Shell> {
-    common::builder(size, Theme::Light).build_ui_state(
+    shell_in(Harness::builder().with_size(size))
+}
+
+/// Draws glass, too. Software renderers are slow, so keep it small and to a few frames.
+fn drawn_shell(size: [f32; 2]) -> Harness<'static, Shell> {
+    shell_in(common::builder(size, Theme::Light).with_pixels_per_point(1.0))
+}
+
+fn shell_in(builder: HarnessBuilder<Shell>) -> Harness<'static, Shell> {
+    builder.build_ui_state(
         |ui, state: &mut Shell| {
             let all = ui.ctx().content_rect();
             let builder = egui::UiBuilder::new().max_rect(all);
@@ -521,12 +530,12 @@ fn click(harness: &mut Harness<'_, Shell>, x: f32, y: f32) {
     harness.hover_at(pos2(x, y));
     harness.drag_at(pos2(x, y));
     harness.drop_at(pos2(x, y));
-    harness.run_steps(3);
+    harness.run();
 }
 
 fn scroll(harness: &mut Harness<'_, Shell>, x: f32) {
     harness.hover_at(pos2(x, 350.0));
-    harness.run_steps(2);
+    harness.run();
     harness.event(egui::Event::MouseWheel {
         unit: egui::MouseWheelUnit::Point,
         delta: vec2(0.0, -100.0),
@@ -534,24 +543,24 @@ fn scroll(harness: &mut Harness<'_, Shell>, x: f32) {
         source: egui::MouseWheelSource::Wheel,
         modifiers: Default::default(),
     });
-    harness.run_steps(40);
+    harness.run();
 }
 
 #[test]
 fn shell_keeps_a_safe_area_between_its_panels() {
     let mut harness = shell([1000.0, 600.0]);
-    harness.run_steps(40);
+    harness.run();
     let toolbar = 64.0;
     let safe = |left: f32, right: f32| Rect::from_min_max(pos2(left, toolbar), pos2(right, 600.0));
     assert_eq!(harness.state().safe, safe(260.0, 1000.0));
     harness.state_mut().inspector = true;
-    harness.run_steps(40);
+    harness.run();
     assert_eq!(harness.state().safe, safe(260.0, 720.0));
     harness.get_by_label("12 MB");
     let star = harness.get_by_label("Favourite").rect();
     assert_eq!(star.right(), 720.0 - 10.0 - 4.0);
     harness.state_mut().sidebar = false;
-    harness.run_steps(40);
+    harness.run();
     assert_eq!(harness.state().safe, safe(0.0, 720.0));
 }
 
@@ -560,17 +569,20 @@ fn shell_panels_cover_a_page_that_is_too_narrow_for_them() {
     for width in [160.0, 420.0, 560.0] {
         let mut harness = shell([width, 500.0]);
         harness.state_mut().inspector = true;
-        harness.run_steps(40);
-        harness.render().expect("render");
+        harness.run();
         let safe = harness.state().safe;
         assert!(safe.width() >= width.min(320.0), "{width}: {safe}");
     }
+    // Nothing left for the toolbar and the picture must not upset the renderer.
+    let mut harness = drawn_shell([160.0, 200.0]);
+    harness.run_steps(2);
+    harness.render().expect("render");
 }
 
 #[test]
 fn shell_page_gets_no_clicks_or_scrolling_through_the_sidebar() {
     let mut harness = shell([1000.0, 600.0]);
-    harness.run_steps(40);
+    harness.run();
     let top = harness.state().row;
     click(&mut harness, 120.0, top + 20.0);
     assert_eq!(harness.state().clicked, 0);
@@ -587,7 +599,7 @@ fn shell_page_gets_no_clicks_or_scrolling_through_the_sidebar() {
 fn shell_stays_under_windows() {
     let mut harness = shell([1000.0, 600.0]);
     harness.state_mut().window = true;
-    harness.run_steps(40);
+    harness.run();
     // A click brings a layer to the front, but only among those of its kind.
     click(&mut harness, 120.0, 500.0);
     let label = harness.get_by_label("On top").rect().center();
@@ -597,17 +609,17 @@ fn shell_stays_under_windows() {
 
 #[test]
 fn shell_reflects_the_picture_beneath_the_sidebar() {
-    let mut harness = shell([1000.0, 600.0]);
-    harness.run_steps(40);
+    let mut harness = drawn_shell([640.0, 300.0]);
+    harness.run_steps(3);
     // In the gap beside the sidebar and in its shadow, below the toolbar.
     let image = harness.render().expect("render");
-    let [r, g, b, _] = image.get_pixel(2 * 4, 2 * 140).0;
+    let [r, g, b, _] = image.get_pixel(4, 140).0;
     assert!(r > 120 && g < 60 && b < 60, "expected red, got {r} {g} {b}");
 }
 
 #[test]
 fn shell_darkens_a_white_picture_behind_its_text() {
-    let mut harness: Harness<'_> = common::builder([600.0, 400.0], Theme::Light).build_ui(|ui| {
+    let mut harness: Harness<'_> = common::builder([400.0, 340.0], Theme::Light).build_ui(|ui| {
         AppShell::new().show(ui, |shell| {
             shell.page("photo", |page| {
                 page.hero(
@@ -630,16 +642,16 @@ fn shell_darkens_a_white_picture_behind_its_text() {
 
 #[test]
 fn shell_works_without_transparency() {
-    let mut harness = shell([1000.0, 600.0]);
+    let mut harness = drawn_shell([640.0, 300.0]);
     GlassTheme {
         reduce_transparency: true,
         ..Default::default()
     }
     .apply(&harness.ctx);
-    harness.run_steps(40);
+    harness.run_steps(3);
     let image = harness.render().expect("render");
     let page = GlassTheme::default().light.page;
-    assert_eq!(image.get_pixel(2 * 4, 2 * 140).0[..3], page.to_array()[..3]);
+    assert_eq!(image.get_pixel(4, 140).0[..3], page.to_array()[..3]);
 }
 
 #[test]
