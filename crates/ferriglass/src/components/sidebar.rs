@@ -148,8 +148,10 @@ impl<'a> Sidebar<'a> {
                     left..=left + width,
                     space.top() + margin..=space.bottom() - margin,
                 );
-                // Clicks must not reach a page that runs beneath the sidebar.
-                ui.interact(rect, self.id.with("background"), Sense::DRAG);
+                // Clicks must not reach a page that runs beneath the sidebar. Sensing only drags
+                // would start one at once, and then no row ever looks pressed.
+                let sense = Sense::CLICK | Sense::DRAG;
+                ui.interact(rect, self.id.with("background"), sense);
                 let colors = GlassTheme::colors(ui);
                 // The panel would clip the shadow.
                 let mut painter = ui.painter().clone();
@@ -352,10 +354,13 @@ impl SidebarUi<'_> {
             let hover = ui
                 .ctx()
                 .animate_bool(response.id.with("hover"), response.hovered());
-            if hover > 0.0 && !selected {
-                let fill = colors.fill.gamma_multiply(0.6 * hover);
-                ui.painter().rect_filled(rect, radius, fill);
-            }
+            let press = ui.ctx().animate_bool(
+                response.id.with("press"),
+                response.is_pointer_button_down_on(),
+            );
+            let hover = if selected { 0.0 } else { hover };
+            let fill = colors.fill.gamma_multiply(0.6 * hover + 0.6 * press);
+            ui.painter().rect_filled(rect, radius, fill);
             if response.has_focus() {
                 ui.painter().rect_stroke(
                     rect,

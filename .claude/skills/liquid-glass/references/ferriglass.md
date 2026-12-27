@@ -22,7 +22,8 @@ contrast. `GlassTheme::get(ctx)` gives sizes: `radius`, `control_height`, `paddi
 | `destructive`, `destructive_text` | red background; red text on glass |
 | `fill` | flat buttons and selected or hovered rows on glass |
 | `field` | behind what people type or pick |
-| `track` | unfilled part of a slider or switch, outlines, separators |
+| `track` | unfilled part of a slider or switch, separators, placeholders |
+| `outline` | edge of an empty field, checkbox or switch; 3:1 on the page and on a card |
 | `scrim` | dims the page behind a modal |
 | `page` | the window behind everything |
 | `regular`, `thick`, `clear` | liquid glass |
@@ -74,7 +75,7 @@ Glass::new(colors.edge).radius(0.0).fade(40.0).paint(ui.painter(), bar);
 Something that floats over the page but under windows gets a layer of its own, as in `ShellUi::layer`.
 In the page's own layer the wheel and clicks would go to the page beneath.
 
-A field: fill with `colors.field`, a 1 pt outline in `colors.track`, and a 2 pt `colors.accent` ring
+A field: fill with `colors.field`, a 1 pt outline in `colors.outline`, and a 2 pt `colors.accent` ring
 when focused. See `input.rs`.
 
 Animation: `ctx.animate_bool(id, on)`, or a multiple of `ui.style().animation_time`. A fixed number of
@@ -90,6 +91,9 @@ seconds keeps moving for people who turned animations off.
   `with_clip_rect` only makes it smaller.
 - An `Area` starts 600 pt wide. Set `default_width`.
 - The bundled fonts have no emoji without the `monochrome_emoji_fonts` feature.
+- A press counts as a click for 0.8 seconds. A test that waits longer sees the control at rest.
+- A background that senses only drags starts one at once, and the controls on it lose their hover and
+  pressed states. Sense `CLICK | DRAG`.
 - Glass shows what was painted before it in the same frame. Paint the background first.
 - `RichText::strong` ignores `override_text_color`. Set `visuals.widgets.active.fg_stroke.color`, or
   give the text its colour.

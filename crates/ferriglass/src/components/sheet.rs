@@ -1,4 +1,4 @@
-use egui::{Align2, Context, Frame, Id, Modal, RichText, Ui, WidgetText, vec2};
+use egui::{Align2, Context, Frame, Id, Modal, RichText, ScrollArea, Ui, WidgetText, vec2};
 
 use crate::{Glass, GlassTheme};
 
@@ -17,6 +17,7 @@ pub struct Sheet<'a> {
     description: Option<WidgetText>,
     side: SheetSide,
     width: f32,
+    dismissible: bool,
 }
 
 impl<'a> Sheet<'a> {
@@ -27,6 +28,7 @@ impl<'a> Sheet<'a> {
             description: None,
             side: SheetSide::default(),
             width: 320.0,
+            dismissible: true,
         }
     }
 
@@ -42,6 +44,13 @@ impl<'a> Sheet<'a> {
 
     pub fn width(mut self, width: f32) -> Self {
         self.width = width;
+        self
+    }
+
+    /// Pass `false` when there is something typed that a click outside would lose. Escape still
+    /// closes it.
+    pub fn dismissible(mut self, dismissible: bool) -> Self {
+        self.dismissible = dismissible;
         self
     }
 
@@ -84,11 +93,18 @@ impl<'a> Sheet<'a> {
                             ui.label(description.color(colors.muted));
                         }
                         ui.add_space(14.0);
-                        content(ui)
+                        // egui fades to its own window colour, which looks grey on glass.
+                        ui.spacing_mut().scroll.fade.strength = 0.0;
+                        ScrollArea::vertical()
+                            .auto_shrink(false)
+                            .show(ui, content)
+                            .inner
                     })
                     .inner
             });
-        if modal.should_close() {
+        // Checked before `should_close`, which counts a click outside too.
+        let clicked_outside = modal.backdrop_response.clicked();
+        if (self.dismissible || !clicked_outside) && modal.should_close() {
             *self.open = false;
         }
         Some(modal.inner)

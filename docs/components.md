@@ -93,7 +93,8 @@ Card::new()
 
 ## Checkbox
 
-A checkbox with its label. Clicking either one toggles it.
+A checkbox with its label. Clicking either one toggles it. The label sits straight on the page, so put
+it on a card when there is a picture behind it.
 [Source](../crates/ferriglass/src/components/checkbox.rs)
 
 ```rust
@@ -102,7 +103,8 @@ ui.add(Checkbox::new(&mut self.remember, "Remember me"));
 
 ## Dialog
 
-A modal window that dims the page. Escape or a click outside closes it.
+A modal window that dims the page. Escape or a click outside closes it; with `dismissible(false)` only
+Escape does, so a stray click can't lose what someone typed. Tall content scrolls.
 [Source](../crates/ferriglass/src/components/dialog.rs)
 
 ```rust
@@ -141,6 +143,7 @@ ui.add(Input::new(&mut self.name, "Name").hint("Your name"));
 ## Label
 
 A caption for a form field, with an optional help or error text. Clicking it focuses the field.
+Like the checkbox, it needs a card behind it over a picture.
 [Source](../crates/ferriglass/src/components/label.rs)
 
 ```rust
@@ -255,7 +258,7 @@ ui.add(Switch::new(&mut self.wifi, "Wi-Fi"));
 
 ## Tabs
 
-A segmented control with a thumb that slides to the selected tab.
+A segmented control with a thumb that slides to the selected tab. The arrow keys change it.
 [Source](../crates/ferriglass/src/components/tabs.rs)
 
 ```rust

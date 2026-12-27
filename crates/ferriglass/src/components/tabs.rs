@@ -1,5 +1,5 @@
 use egui::{
-    Rect, Response, Role, Sense, Stroke, StrokeKind, TextStyle, TextWrapMode, Ui, WidgetInfo,
+    Key, Rect, Response, Role, Sense, Stroke, StrokeKind, TextStyle, TextWrapMode, Ui, WidgetInfo,
     WidgetText, pos2, vec2,
 };
 
@@ -65,9 +65,39 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
                 .paint(ui.painter(), rect);
         }
 
+        // Only the current tab takes the focus, and the arrow keys pick another one.
+        let id = response.id;
+        let current = tabs.iter().position(|t| t.0 == *self.selected);
+        let stop = current.unwrap_or(0);
+        if ui.memory(|m| m.has_focus(id.with(stop))) {
+            let arrows = egui::EventFilter {
+                horizontal_arrows: true,
+                ..Default::default()
+            };
+            ui.memory_mut(|m| m.set_focus_lock_filter(id.with(stop), arrows));
+            let step = ui.input(|i| {
+                i.num_presses(Key::ArrowRight) as isize - i.num_presses(Key::ArrowLeft) as isize
+            });
+            let next = stop.saturating_add_signed(step).min(tabs.len() - 1);
+            if step != 0 && (next != stop || current.is_none()) {
+                *self.selected = tabs[next].0.clone();
+                response.mark_changed();
+                ui.memory_mut(|m| m.request_focus(id.with(next)));
+            }
+        }
+        let stop = tabs.iter().position(|t| t.0 == *self.selected).unwrap_or(0);
+
         let mut focused = None;
         for (i, (value, label, _)) in tabs.iter().enumerate() {
-            let tab = ui.interact(tab_rect(i), response.id.with(i), Sense::click());
+            let tab = ui.interact(
+                tab_rect(i),
+                id.with(i),
+                if i == stop {
+                    Sense::click()
+                } else {
+                    Sense::CLICK
+                },
+            );
             if tab.clicked() && *self.selected != *value {
                 *self.selected = value.clone();
                 response.mark_changed();
@@ -76,6 +106,11 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
                 focused = Some(tab_rect(i));
             }
             let current = *self.selected == *value;
+            let ctx = ui.ctx();
+            let hover = ctx.animate_bool(tab.id.with("hover"), tab.hovered());
+            let press = ctx.animate_bool(tab.id.with("press"), tab.is_pointer_button_down_on());
+            let fill = colors.fill.gamma_multiply(0.6 * hover + 0.6 * press);
+            ui.painter().rect_filled(tab_rect(i), height / 2.0, fill);
             tab.widget_info(|| WidgetInfo::selected(Role::Tab, ui.is_enabled(), current, label));
         }
 

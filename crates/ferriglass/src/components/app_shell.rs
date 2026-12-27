@@ -125,7 +125,7 @@ impl ShellUi<'_> {
         let rect = Rect::from_min_size(pos2(left, self.window.top()), size);
         let result = self.layer("inspector", rect, |ui| {
             // Clicks must not reach the page beneath.
-            ui.interact(rect, id.with("background"), Sense::DRAG);
+            ui.interact(rect, id.with("background"), Sense::CLICK | Sense::DRAG);
             let colors = GlassTheme::colors(ui);
             let material = Material {
                 highlight: 0.0,

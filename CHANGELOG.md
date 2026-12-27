@@ -28,3 +28,11 @@
   fade to grey at the ends.
 - With reduced transparency, surfaces are fully opaque.
 - Breaking: `Palette` has two new fields, `page` and `edge`.
+- Fix what the refactor plan lists as broken:
+  - Long menus and tall dialogs and sheets scroll instead of running out of the window.
+  - Every control looks different when hovered and when pressed.
+  - Tabs are a single stop for the Tab key, and the arrow keys change the selection.
+  - Checkbox labels wrap.
+  - Empty fields, checkboxes and switches have an edge with a contrast of at least 3:1.
+  - Add `dismissible(false)` to dialogs and sheets, which ignores clicks outside.
+  - Breaking: `Palette` has a new `outline` colour.

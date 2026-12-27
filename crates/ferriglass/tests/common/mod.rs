@@ -1,26 +1,44 @@
 #![allow(dead_code)]
 
-use std::cell::Cell;
+use std::{
+    cell::Cell,
+    sync::{Arc, OnceLock},
+};
 
-use egui::{Color32, Rect, Theme, Ui, pos2, vec2};
+use egui::{Color32, Rect, Theme, Ui, mutex::RwLock, pos2, vec2};
 use egui_kittest::{Harness, HarnessBuilder, wgpu::WgpuTestRenderer};
+use ferriglass::egui_wgpu::{RenderState, Renderer, RendererOptions};
+
+/// Tests run in parallel, and software drivers can crash when many devices come and go at once.
+/// So they all share one, each with a renderer of its own.
+fn render_state() -> RenderState {
+    static SHARED: OnceLock<RenderState> = OnceLock::new();
+    let shared = SHARED.get_or_init(|| {
+        egui_kittest::wgpu::create_render_state(
+            egui_kittest::wgpu::default_wgpu_setup(),
+            RendererOptions::PREDICTABLE,
+        )
+    });
+    let renderer = Renderer::new(
+        &shared.device,
+        shared.target_format,
+        RendererOptions::PREDICTABLE,
+    );
+    RenderState {
+        renderer: Arc::new(RwLock::new(renderer)),
+        ..shared.clone()
+    }
+}
 
 pub fn builder<S>(size: [f32; 2], theme: Theme) -> HarnessBuilder<S> {
-    let render_state = egui_kittest::wgpu::create_render_state(
-        egui_kittest::wgpu::default_wgpu_setup(),
-        ferriglass::egui_wgpu::RendererOptions::PREDICTABLE,
-    );
+    let render_state = render_state();
     let for_glass = render_state.clone();
     HarnessBuilder::default()
         .with_size(size)
         .with_pixels_per_point(2.0)
         .with_theme(theme)
         .with_context_setup(move |ctx| {
-            ferriglass::install_with(
-                ctx,
-                &for_glass,
-                ferriglass::egui_wgpu::RendererOptions::PREDICTABLE,
-            );
+            ferriglass::install_with(ctx, &for_glass, RendererOptions::PREDICTABLE);
         })
         .renderer(WgpuTestRenderer::from_render_state(render_state))
 }

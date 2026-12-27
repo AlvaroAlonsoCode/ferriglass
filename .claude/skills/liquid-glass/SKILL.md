@@ -17,7 +17,7 @@ and text gets hard to read. So before styling anything, decide which layer it be
 | A pane beside the content | inspector | `colors.surface`, up to the window edge, no shadow |
 | Content that groups things | card | `colors.surface` (frosted, doesn't refract) |
 | Where the page scrolls under a bar | app shell | `colors.edge`, only while something is under it |
-| What people type or pick in | input, textarea, select, checkbox | `colors.field` with a `colors.track` outline |
+| What people type or pick in | input, textarea, select, checkbox | `colors.field` with a `colors.outline` edge |
 | Anything already on glass | dialog button, selected row or tab | `colors.fill`, flat |
 | A knob while it's held | slider, switch | `colors.clear`; solid white at rest |
 | Status and decoration | badge, avatar, skeleton, separator | flat colours |
@@ -101,6 +101,7 @@ Common causes:
 | Corners look off when nested | same radius inside and outside | inner radius = outer radius - padding |
 | Sidebar floats over nothing | the page stops beside it | `AppShell`, with a `hero` or `shelf` |
 | Toolbar text lost while scrolling | no scroll edge under it | `AppShell::page`, or `colors.edge` with `Glass::fade` |
+| Row on a panel never looks pressed | the panel's background senses only drags | sense clicks and drags |
 | Grey band at the ends of a list on glass | egui's own scroll fade | `spacing_mut().scroll.fade.strength = 0.0` |
 
 ## Verify

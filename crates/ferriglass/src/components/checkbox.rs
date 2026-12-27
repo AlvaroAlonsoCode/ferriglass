@@ -24,13 +24,20 @@ impl<'a> Checkbox<'a> {
 impl Widget for Checkbox<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
         const BOX: f32 = 22.0;
+        const GAP: f32 = 10.0;
+        const HEIGHT: f32 = 28.0;
         let colors = GlassTheme::colors(ui);
-        let galley = ui.painter().layout_no_wrap(
+        let room = (ui.available_width() - BOX - GAP).max(60.0);
+        let galley = ui.painter().layout(
             self.label.clone(),
             FontId::proportional(14.0),
             colors.text,
+            room,
         );
-        let size = vec2(BOX + 10.0 + galley.size().x, galley.size().y.max(28.0));
+        let line = galley.size().y / galley.rows.len().max(1) as f32;
+        // The box stays next to the first line.
+        let margin = (HEIGHT - line).max(0.0) / 2.0;
+        let size = vec2(BOX + GAP + galley.size().x, galley.size().y + 2.0 * margin);
         let (rect, mut response) = ui.allocate_exact_size(size, Sense::click());
         if response.clicked() {
             *self.checked = !*self.checked;
@@ -43,10 +50,19 @@ impl Widget for Checkbox<'_> {
 
         if ui.is_rect_visible(rect) {
             let t = ui.ctx().animate_bool_responsive(response.id, checked);
-            let center = pos2(rect.left() + BOX / 2.0, rect.center().y);
+            let center = pos2(rect.left() + BOX / 2.0, rect.top() + margin + line / 2.0);
             let square = Rect::from_center_size(center, Vec2::splat(BOX));
+            let hover = ui
+                .ctx()
+                .animate_bool(response.id.with("hover"), response.hovered());
+            let press = ui.ctx().animate_bool(
+                response.id.with("press"),
+                response.is_pointer_button_down_on(),
+            );
+            let square = square.shrink(1.5 * press);
             let fill = colors.field.lerp_to_gamma(colors.accent, t);
-            let outline = Stroke::new(1.0, colors.track.lerp_to_gamma(colors.accent, t));
+            let edge = colors.outline.lerp_to_gamma(colors.accent, t);
+            let outline = Stroke::new(1.0 + 0.5 * hover, edge.lerp_to_gamma(colors.text, hover));
             ui.painter()
                 .rect(square, 7.0, fill, outline, StrokeKind::Inside);
             if t > 0.0 {
@@ -64,10 +80,7 @@ impl Widget for Checkbox<'_> {
                     StrokeKind::Outside,
                 );
             }
-            let text = pos2(
-                square.right() + 10.0,
-                rect.center().y - galley.size().y / 2.0,
-            );
+            let text = pos2(rect.left() + BOX + GAP, rect.top() + margin);
             ui.painter().galley(text, galley, colors.text);
         }
         response
