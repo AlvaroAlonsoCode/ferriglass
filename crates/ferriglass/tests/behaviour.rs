@@ -3,7 +3,10 @@ mod common;
 use std::cell::{Cell, RefCell};
 
 use egui::{Color32, Key, Rect, Theme, pos2, vec2};
-use egui_kittest::{Harness, HarnessBuilder, kittest::Queryable as _};
+use egui_kittest::{
+    Harness, HarnessBuilder,
+    kittest::{NodeT as _, Queryable as _},
+};
 use ferriglass::{
     Glass, GlassContainer, GlassTheme,
     components::{
@@ -483,6 +486,8 @@ fn sidebar_items_can_have_a_second_line() {
     harness.run();
     let [plain, helped] = harness.state().1;
     assert!(helped > plain, "{helped} and {plain}");
+    let item = harness.get_by_label_contains("A camera");
+    assert_eq!(item.accesskit_node().description().as_deref(), Some("Live"));
     // In the strip of icons there is no text left.
     harness.state_mut().0 = false;
     harness.run();
