@@ -10,6 +10,7 @@ macro_rules! sources {
 }
 
 const SOURCES: &[(&str, &str)] = sources![
+    "app_shell",
     "avatar",
     "badge",
     "button",

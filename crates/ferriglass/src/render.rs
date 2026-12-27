@@ -21,7 +21,7 @@ use egui_wgpu::{
 };
 
 use crate::{
-    Material,
+    Glass,
     batch::{self, Item},
 };
 
@@ -29,7 +29,7 @@ use crate::{
 const MAX_BATCHES: u32 = 4;
 const MAX_MIPS: u32 = 7;
 const SCENE_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-const UNIFORM_FLOATS: usize = 24;
+const UNIFORM_FLOATS: usize = 28;
 
 /// Set up glass rendering. Call it once at startup, before the first frame.
 ///
@@ -51,14 +51,14 @@ pub(crate) fn glass_shape(
     ctx: &Context,
     rect: Rect,
     radius: f32,
-    material: Material,
+    glass: Glass,
     opacity: f32,
 ) -> Option<Shape> {
     let viewport = ctx.viewport_id();
     ctx.with_plugin(|plugin: &mut GlassPlugin| {
         let slot = Slot::default();
         let callback = Callback::new_paint_callback(
-            rect.expand(material.shadow_blur * 1.5),
+            rect.expand(glass.material.shadow_blur * 1.5),
             GlassCallback(slot.clone()),
         );
         plugin.pending.insert(
@@ -67,7 +67,7 @@ pub(crate) fn glass_shape(
                 viewport,
                 rect,
                 radius,
-                material,
+                glass,
                 opacity,
                 slot,
                 original: callback.clone(),
@@ -115,7 +115,7 @@ struct Pending {
     viewport: ViewportId,
     rect: Rect,
     radius: f32,
-    material: Material,
+    glass: Glass,
     opacity: f32,
     slot: Slot,
     /// Keeps the key unique, and shows how the layer was moved or scaled since.
@@ -283,12 +283,17 @@ impl GlassPlugin {
                 rect: (s.transform_after_tessellation * s.shape.visual_bounding_rect())
                     .intersect(s.clip_rect),
                 glass: false,
+                reads: None,
             })
             .collect();
         for glass in &placed {
             items[glass.index] = Item {
                 rect: glass.rect.intersect(output.shapes[glass.index].clip_rect),
                 glass: true,
+                reads: glass.mirror().map(|x| {
+                    let (left, right) = (glass.rect.left(), glass.rect.right());
+                    Rect::from_x_y_ranges(2.0 * x - right..=2.0 * x - left, glass.rect.y_range())
+                }),
             };
         }
         let batches = batch::assign(&items, MAX_BATCHES);
@@ -429,14 +434,23 @@ fn begin_pass<'a>(
 }
 
 impl Placed {
+    /// Where the background is flipped, in points on screen.
+    fn mirror(&self) -> Option<f32> {
+        let Pending { rect, glass, .. } = &self.pending;
+        let x = glass.mirror?;
+        Some(self.rect.left() + (x - rect.left()) * self.scale)
+    }
+
     /// Field order matches `Glass` in the shader.
     fn uniform(&self, screen: [u32; 2], pixels_per_point: f32) -> [f32; UNIFORM_FLOATS] {
         let Pending {
             radius,
-            material: m,
+            glass,
             opacity,
             ..
         } = &self.pending;
+        let m = &glass.material;
+        let mirror = self.mirror();
         let px = pixels_per_point * self.scale;
         let center = self.rect.center() * pixels_per_point;
         let half = self.rect.size() * pixels_per_point / 2.0;
@@ -468,6 +482,10 @@ impl Placed {
             px,
             m.luma[0],
             m.luma[1],
+            mirror.unwrap_or(0.0) * pixels_per_point,
+            if mirror.is_some() { 1.0 } else { 0.0 },
+            glass.fade * px,
+            0.0,
         ]
     }
 }

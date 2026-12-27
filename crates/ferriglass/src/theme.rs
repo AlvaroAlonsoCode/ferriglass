@@ -78,6 +78,10 @@ pub struct Palette {
     pub clear: Material,
     /// Frosted but not glass, for content such as cards.
     pub surface: Material,
+    /// The window behind everything else.
+    pub page: Color32,
+    /// Blurs the page where it scrolls under a bar. It has no edge or shadow of its own.
+    pub edge: Material,
 }
 
 /// Design tokens shared by every component. Set them with [`GlassTheme::apply`].
@@ -112,7 +116,7 @@ impl Default for GlassTheme {
         };
         let light = Material {
             tint: Color32::from_rgba_unmultiplied(255, 255, 255, 90),
-            fallback: Color32::from_rgba_unmultiplied(246, 247, 250, 244),
+            fallback: Color32::from_rgb(246, 247, 250),
             ..regular
         };
         let dark = Material {
@@ -120,7 +124,7 @@ impl Default for GlassTheme {
             luma: [0.0, 0.55],
             highlight: 0.55,
             shadow: 0.3,
-            fallback: Color32::from_rgba_unmultiplied(44, 46, 54, 244),
+            fallback: Color32::from_rgb(44, 46, 54),
             ..regular
         };
         let thick = |base: Material, alpha: u8, luma: [f32; 2]| Material {
@@ -147,6 +151,21 @@ impl Default for GlassTheme {
             shadow_blur: 16.0,
             ..thick
         };
+        let edge = |base: Material, luma: [f32; 2], page: Color32| Material {
+            luma,
+            blur: 12.0,
+            refraction: 0.0,
+            dispersion: 0.0,
+            highlight: 0.0,
+            shadow: 0.0,
+            tint: with_alpha(page, 100),
+            fallback: page,
+            ..base
+        };
+        let (light_page, dark_page) = (
+            Color32::from_rgb(246, 247, 250),
+            Color32::from_rgb(22, 23, 28),
+        );
         let (light_thick, dark_thick) = (
             thick(light, 145, [0.62, 1.0]),
             thick(dark, 150, [0.0, 0.44]),
@@ -168,6 +187,8 @@ impl Default for GlassTheme {
                 thick: light_thick,
                 clear: clear(light),
                 surface: surface(light_thick),
+                page: light_page,
+                edge: edge(light, [0.45, 1.0], light_page),
             },
             dark: Palette {
                 text: Color32::from_rgb(244, 245, 248),
@@ -185,6 +206,8 @@ impl Default for GlassTheme {
                 thick: dark_thick,
                 clear: clear(dark),
                 surface: surface(dark_thick),
+                page: dark_page,
+                edge: edge(dark, [0.0, 0.5], dark_page),
             },
             radius: 24.0,
             control_height: 36.0,

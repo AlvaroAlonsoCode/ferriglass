@@ -1,5 +1,7 @@
 //! One file per component, each behind the feature of the same name.
 
+#[cfg(feature = "app_shell")]
+pub mod app_shell;
 #[cfg(feature = "avatar")]
 pub mod avatar;
 #[cfg(feature = "badge")]

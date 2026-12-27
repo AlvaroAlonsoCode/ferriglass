@@ -11,6 +11,7 @@ use egui::{
 };
 use egui_kittest::{Harness, SnapshotOptions, SnapshotResults, kittest::Queryable as _};
 use ferriglass::components::{
+    app_shell::AppShell,
     avatar::Avatar,
     badge::{Badge, BadgeVariant},
     button::Button,
@@ -24,7 +25,7 @@ use ferriglass::components::{
     select::Select,
     separator::Separator,
     sheet::Sheet,
-    sidebar::{Sidebar, SidebarItem},
+    sidebar::{Sidebar, SidebarItem, sidebar_trigger},
     skeleton::Skeleton,
     slider::Slider,
     switch::Switch,
@@ -45,8 +46,49 @@ fn centered(ui: &mut Ui, size: [f32; 2], content: impl FnOnce(&mut Ui)) {
     ui.scope_builder(UiBuilder::new().max_rect(rect), content);
 }
 
+/// Without the margin that the test harness leaves around everything.
+fn in_window(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
+    let builder = UiBuilder::new().max_rect(ui.ctx().content_rect());
+    ui.scope_builder(builder, content);
+}
+
 fn example(name: &str, ui: &mut Ui) {
     match name {
+        "app_shell" => in_window(ui, |ui| {
+            AppShell::new().show(ui, |shell| {
+                shell.sidebar(Sidebar::new(&mut false), |bar| {
+                    for (icon, name) in [("🏠", "Home"), ("🔍", "Search"), ("✉", "Inbox")] {
+                        bar.item(SidebarItem::new(name).icon(icon).selected(name == "Home"));
+                    }
+                });
+                shell.toolbar(|bar| {
+                    bar.group(|ui| sidebar_trigger(ui, &mut false));
+                    bar.flexible_space();
+                    bar.group(|ui| {
+                        ui.add(Button::icon("★", "Favourite").ghost());
+                        ui.add(Button::icon("📋", "Copy").ghost());
+                    });
+                });
+                shell.page("home", |page| {
+                    page.hero(
+                        TILE.y,
+                        |ui, rect| {
+                            let sky = Color32::from_rgb(64, 120, 255);
+                            ui.painter().rect_filled(rect, 0.0, sky);
+                            for (x, size, color) in [
+                                (0.12, 60.0, Color32::from_rgb(255, 189, 46)),
+                                (0.45, 90.0, Color32::from_rgb(255, 94, 87)),
+                                (0.9, 110.0, Color32::from_rgb(40, 200, 120)),
+                            ] {
+                                let center = rect.lerp_inside(vec2(x, 0.55));
+                                ui.painter().circle_filled(center, size / 2.0, color);
+                            }
+                        },
+                        |_| {},
+                    );
+                });
+            });
+        }),
         "button" => centered(ui, [262.0, 36.0], |ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 12.0;

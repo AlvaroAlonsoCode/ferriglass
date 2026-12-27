@@ -11,9 +11,11 @@ const TAG: &str = "ferriglass";
 #[derive(Clone, Copy, Debug)]
 #[must_use = "call show or paint"]
 pub struct Glass {
-    material: Material,
+    pub(crate) material: Material,
     radius: f32,
     inner_margin: Margin,
+    pub(crate) mirror: Option<f32>,
+    pub(crate) fade: f32,
 }
 
 impl Glass {
@@ -22,6 +24,8 @@ impl Glass {
             material,
             radius: 24.0,
             inner_margin: Margin::ZERO,
+            mirror: None,
+            fade: 0.0,
         }
     }
 
@@ -33,6 +37,19 @@ impl Glass {
 
     pub fn inner_margin(mut self, margin: impl Into<Margin>) -> Self {
         self.inner_margin = margin.into();
+        self
+    }
+
+    /// Show what is on the other side of the vertical line at `x`, flipped, instead of what is
+    /// beneath. Next to a picture it looks as if the picture went on.
+    pub fn mirror(mut self, x: f32) -> Self {
+        self.mirror = Some(x);
+        self
+    }
+
+    /// Disappear gradually over this height at the bottom, for content that scrolls under a bar.
+    pub fn fade(mut self, height: f32) -> Self {
+        self.fade = height;
         self
     }
 
@@ -83,13 +100,8 @@ impl Glass {
         let theme = GlassTheme::get(painter.ctx());
         if !theme.reduce_transparency
             && !theme.increase_contrast
-            && let Some(shape) = render::glass_shape(
-                painter.ctx(),
-                rect,
-                radius,
-                self.material,
-                painter.opacity(),
-            )
+            && let Some(shape) =
+                render::glass_shape(painter.ctx(), rect, radius, *self, painter.opacity())
         {
             return shape;
         }
@@ -103,14 +115,18 @@ impl Glass {
             .material
             .fallback
             .blend(Color32::from_rgba_unmultiplied(r, g, b, a));
+        // Without light on its rim it's a blur over the page rather than a surface.
+        let outline = if self.material.highlight <= 0.0 {
+            Stroke::NONE
+        } else {
+            let gray = Color32::from_gray(128);
+            Stroke::new(1.0, gray.gamma_multiply(if outlined { 1.0 } else { 0.35 }))
+        };
         RectShape::new(
             rect,
             CornerRadius::same(radius.round().min(255.0) as u8),
             fill,
-            Stroke::new(
-                1.0,
-                Color32::from_gray(128).gamma_multiply(if outlined { 1.0 } else { 0.35 }),
-            ),
+            outline,
             StrokeKind::Inside,
         )
         .into()

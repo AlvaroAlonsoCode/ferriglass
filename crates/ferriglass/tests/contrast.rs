@@ -69,6 +69,7 @@ fn text_is_readable_on_glass() {
             ("regular", p.regular, vec![("text", p.text, 4.5)]),
             ("thick", p.thick, panel.clone()),
             ("surface", p.surface, panel),
+            ("edge", p.edge, vec![("text", p.text, 4.5)]),
             ("accent", p.regular.accented(p.accent), on_accent.clone()),
             ("destructive", p.regular.accented(p.destructive), on_accent),
         ];
