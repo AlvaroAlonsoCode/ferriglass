@@ -11,7 +11,7 @@ use ferriglass::egui_wgpu::{RenderState, Renderer, RendererOptions};
 
 /// Tests run in parallel, and software drivers can crash when many devices come and go at once.
 /// So they all share one, each with a renderer of its own.
-fn render_state() -> RenderState {
+pub fn render_state() -> RenderState {
     static SHARED: OnceLock<RenderState> = OnceLock::new();
     let shared = SHARED.get_or_init(|| {
         egui_kittest::wgpu::create_render_state(
@@ -31,7 +31,14 @@ fn render_state() -> RenderState {
 }
 
 pub fn builder<S>(size: [f32; 2], theme: Theme) -> HarnessBuilder<S> {
-    let render_state = render_state();
+    builder_with(render_state(), size, theme)
+}
+
+pub fn builder_with<S>(
+    render_state: RenderState,
+    size: [f32; 2],
+    theme: Theme,
+) -> HarnessBuilder<S> {
     let for_glass = render_state.clone();
     HarnessBuilder::default()
         .with_size(size)

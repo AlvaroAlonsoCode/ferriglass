@@ -61,3 +61,5 @@
   - Dropdown menus, selects and popovers grow out of their trigger. `Glass::opening` and
     `parts::opening` do the same for other popups.
 - Fix glass that lost the panel beneath it when a text without visible letters was on the page.
+- Add `share_texture` and `unshare_texture`, so that textures the app registers with wgpu, such as a 3D
+  view or a video, show through the glass.
