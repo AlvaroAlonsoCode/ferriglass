@@ -23,6 +23,7 @@ all = [
     "input",
     "label",
     "list",
+    "number_field",
     "popover",
     "search_field",
     "select",
@@ -49,6 +50,7 @@ expanding_button = ["button", "tooltip"]
 input = []
 label = []
 list = []
+number_field = []
 popover = []
 search_field = []
 select = ["dropdown_menu"]

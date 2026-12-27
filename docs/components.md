@@ -201,6 +201,19 @@ List::new().title("Network").footer("Used for updates too").show(ui, |list| {
 });
 ```
 
+## Number field
+
+A field for a number, with an optional unit. People type it or drag it sideways, and what they type
+counts once they press Enter or leave the field. Next to a [slider](#slider) it gives the exact value.
+[Source](../crates/ferriglass/src/components/number_field.rs)
+
+```rust
+let field = NumberField::new(&mut self.zoom, 10.0..=400.0, "Zoom").suffix(" %").decimals(0);
+if ui.add(field).changed() {
+    // ...
+}
+```
+
 ## Popover
 
 A floating panel that opens when its trigger is clicked.
@@ -257,8 +270,9 @@ Sheet::new(&mut self.filters, "Filters").show(ui.ctx(), |ui| {
 
 ## Sidebar
 
-App navigation with a header, scrolling groups, submenus and a footer. It closes to a strip of icons
-or slides away, from either side of the window, floating or docked. Cmd+B or Ctrl+B toggles it.
+App navigation with a header, scrolling groups, submenus and a footer. An item can have a badge and a
+second line. The sidebar closes to a strip of icons or slides away, from either side of the window,
+floating or docked. Cmd+B or Ctrl+B toggles it.
 `resizable` lets people drag its edge. In an [app shell](#app-shell) it closes on its own when the window
 gets too narrow; elsewhere, `min_page_width` does that.
 [Source](../crates/ferriglass/src/components/sidebar.rs)

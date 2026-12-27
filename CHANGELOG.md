@@ -63,3 +63,6 @@
 - Fix glass that lost the panel beneath it when a text without visible letters was on the page.
 - Add `share_texture` and `unshare_texture`, so that textures the app registers with wgpu, such as a 3D
   view or a video, show through the glass.
+- Add `number_field`, for a number that people type or drag.
+- Sidebar items can have a second line with `SidebarItem::help`, and long names end in "…" instead of
+  being cut off.

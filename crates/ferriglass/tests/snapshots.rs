@@ -13,6 +13,7 @@ use ferriglass::components::{
     dialog::Dialog,
     expanding_button::ExpandingButton,
     input::Input,
+    number_field::NumberField,
     popover::Popover,
     slider::Slider,
     switch::Switch,
@@ -83,6 +84,21 @@ fn input() {
         ui.spacing_mut().item_spacing = vec2(0.0, 12.0);
         ui.add(Input::new(&mut String::new(), "Search").hint("Search"));
         ui.add(Input::new(&mut "ferris".to_owned(), "Name"));
+    });
+}
+
+#[test]
+fn number_field() {
+    both_modes("number_field", [240.0, 70.0], |ui| {
+        ui.horizontal(|ui| {
+            ui.add(
+                NumberField::new(&mut 29.97, 1.0..=60.0, "Rate")
+                    .suffix(" fps")
+                    .decimals(2),
+            );
+            let typing = ui.add(NumberField::new(&mut 640, 1..=1920, "Width").suffix(" px"));
+            typing.request_focus();
+        });
     });
 }
 

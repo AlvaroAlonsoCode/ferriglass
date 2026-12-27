@@ -3,13 +3,17 @@ use std::ops::RangeInclusive;
 use egui::{
     Align2, Color32, CursorIcon, FontId, Frame, Id, InnerResponse, Key, KeyboardShortcut,
     Modifiers, Panel, Rect, Response, Role, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder,
-    WidgetInfo, lerp, pos2, vec2,
+    WidgetInfo, lerp, pos2,
+    text::{LayoutJob, TextWrapping},
+    vec2,
 };
 
 use super::tooltip::tooltip;
 use crate::{Glass, GlassTheme, Radii, parts::focus_ring};
 
 const ROW: f32 = 36.0;
+/// What a second line adds to a row.
+const HELP: f32 = 16.0;
 const PADDING: f32 = 10.0;
 /// Around a floating sidebar.
 const MARGIN: f32 = 10.0;
@@ -276,6 +280,7 @@ fn resize(ui: &Ui, id: Id, rect: Rect, side: SidebarSide, range: RangeInclusive<
 #[must_use = "pass it to SidebarUi::item"]
 pub struct SidebarItem {
     label: String,
+    help: Option<String>,
     icon: Option<String>,
     icon_color: Option<Color32>,
     badge: Option<String>,
@@ -286,11 +291,18 @@ impl SidebarItem {
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
+            help: None,
             icon: None,
             icon_color: None,
             badge: None,
             selected: false,
         }
+    }
+
+    /// A second line in small text.
+    pub fn help(mut self, help: impl Into<String>) -> Self {
+        self.help = Some(help.into());
+        self
     }
 
     /// A character from any installed font. Without one, the closed sidebar shows the first
@@ -428,6 +440,7 @@ impl SidebarUi<'_> {
     fn row(&mut self, item: SidebarItem, submenu: Option<bool>) -> Response {
         let SidebarItem {
             label,
+            help,
             icon,
             icon_color,
             badge,
@@ -436,7 +449,9 @@ impl SidebarUi<'_> {
         let expanded = self.expanded;
         let ui = &mut *self.ui;
         let colors = GlassTheme::colors(ui);
-        let size = vec2(ui.available_width(), ROW);
+        // The second line goes away with the text when the sidebar closes.
+        let more = if help.is_some() { HELP * expanded } else { 0.0 };
+        let size = vec2(ui.available_width(), ROW + more);
         let (space, response) = ui.allocate_exact_size(size, Sense::click());
         response
             .widget_info(|| WidgetInfo::selected(Role::Button, ui.is_enabled(), selected, &label));
@@ -499,15 +514,24 @@ impl SidebarUi<'_> {
             }
             let start = rect.left() + if has_icon { ROW + 4.0 } else { 10.0 };
             let text_area = Rect::from_x_y_ranges(start..=end.max(start), rect.y_range());
-            painter
-                .with_clip_rect(text_area.intersect(painter.clip_rect()))
-                .text(
-                    pos2(start, middle),
-                    Align2::LEFT_CENTER,
-                    &label,
-                    FontId::proportional(theme.text.body),
-                    fade(colors.text),
-                );
+            let painter = painter.with_clip_rect(text_area.intersect(painter.clip_rect()));
+            let room = text_area.width().max(1.0);
+            let line = |text: &str, size: f32, color: Color32| {
+                let font = FontId::proportional(size);
+                let mut job = LayoutJob::simple_singleline(text.to_owned(), font, color);
+                job.wrap = TextWrapping::truncate_at_width(room);
+                painter.layout_job(job)
+            };
+            let label = line(&label, theme.text.body, fade(colors.text));
+            let help = help.map(|help| line(&help, theme.text.caption, fade(colors.muted)));
+            let height = label.size().y + help.as_ref().map_or(0.0, |help| help.size().y);
+            let mut at = pos2(start, middle - height / 2.0);
+            let below = label.size().y;
+            painter.galley(at, label, colors.text);
+            if let Some(help) = help {
+                at.y += below;
+                painter.galley(at, help, colors.muted);
+            }
         }
         if expanded < 0.5 {
             tooltip(&response, label);
