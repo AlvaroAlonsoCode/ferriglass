@@ -103,6 +103,7 @@ sample app, which puts them together. Last checked in December 2026.
 | Fields, checkbox | opaque enough to read; a visible edge at rest; a clear focus ring |
 | Badge, avatar | flat; readable without its colour |
 | Glass shapes close together | one `GlassContainer`, so they merge instead of showing each other; same material for all |
+| One value from an ordered series | `Wheel`; a select when people should see every option |
 | A few related icon actions | `ExpandingButton`; a menu once they need words |
 
 Not covered by ferriglass: a popup that shrinks back into its button when it closes, and merging shapes

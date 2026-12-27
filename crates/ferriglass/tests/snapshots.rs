@@ -19,6 +19,7 @@ use ferriglass::components::{
     switch::Switch,
     tabs::Tabs,
     toolbar::Toolbar,
+    wheel::Wheel,
 };
 use ferriglass::{GlassContainer, GlassTheme};
 
@@ -98,6 +99,24 @@ fn number_field() {
             );
             let typing = ui.add(NumberField::new(&mut 640, 1..=1920, "Width").suffix(" px"));
             typing.request_focus();
+        });
+    });
+}
+
+#[test]
+fn wheel() {
+    both_modes("wheel", [340.0, 130.0], |ui| {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 20.0;
+            for mut minutes in [15, 90] {
+                Wheel::new(&mut minutes, "Stop after")
+                    .options((1..96).map(|i| i * 15), |m| match (m / 60, m % 60) {
+                        (0, m) => format!("{m} min"),
+                        (h, 0) => format!("{h} h"),
+                        (h, m) => format!("{h} h {m} min"),
+                    })
+                    .show(ui);
+            }
         });
     });
 }

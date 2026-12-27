@@ -390,6 +390,36 @@ let share = ui.add(Button::new("Share"));
 tooltip(&share, "Send a link");
 ```
 
+## Wheel
+
+Picks one value from a series, such as a time or a distance. The values sit on a drum: they shrink and
+fade as they turn away from the middle.
+[Source](../crates/ferriglass/src/components/wheel.rs)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../crates/ferriglass/tests/snapshots/wheel_dark.png">
+  <img alt="Two wheels, one at the start of its series and one in the middle" src="../crates/ferriglass/tests/snapshots/wheel_light.png">
+</picture>
+
+```rust
+let wheel = Wheel::new(&mut self.minutes, "Stop after")
+    .options((1..=96).map(|i| i * 15), |m| format!("{m} min"))
+    .width(160.0);
+if wheel.show(ui).changed() {
+    // ...
+}
+```
+
+- People turn it by scrolling, dragging, clicking the value above or below, or with the up and down
+  arrows. Scrolling it leaves the page around it where it is.
+- `options` adds a whole series and `option` a single value, of any type that can be compared and
+  cloned. The label is for screen readers and isn't painted, so put a title beside it or on its card.
+- A value that isn't in the series shows the first one, and only changes once the wheel is turned.
+
+It suits a series with an obvious order, where the neighbours tell people which way to turn. Use a
+select when they should see every option, a number field for an exact number, and a slider when the
+exact value matters less.
+
 # Glass that merges
 
 `GlassContainer` draws several shapes as one surface. When they come closer than `spacing`, they flow

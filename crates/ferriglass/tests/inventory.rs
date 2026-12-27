@@ -37,6 +37,7 @@ use ferriglass::components::{
     textarea::Textarea,
     toolbar::{Toolbar, ToolbarAction},
     tooltip::tooltip,
+    wheel::Wheel,
 };
 
 const TILE: Vec2 = vec2(400.0, 210.0);
@@ -202,6 +203,19 @@ fn example(name: &str, ui: &mut Ui) {
                         .show(ui)
                 });
             }
+        }),
+        "wheel" => centered(ui, [320.0, 152.0], |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 16.0;
+                for (title, mut value, unit) in [("Every", 30, "s"), ("Distance", 20, "px")] {
+                    Card::new().title(title).width(116.0).show(ui, |ui| {
+                        Wheel::new(&mut value, title)
+                            .options((0..12).map(|i| i * 5), |v| format!("{v} {unit}"))
+                            .width(116.0)
+                            .show(ui)
+                    });
+                }
+            });
         }),
         "tooltip" => centered(ui, [80.0, 76.0], |ui| {
             tooltip(&ui.add(Button::new("Share")), "Send a link");
