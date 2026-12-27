@@ -35,7 +35,8 @@ const SOURCES: &[(&str, &str)] = sources![
     "tabs",
     "textarea",
     "toolbar",
-    "tooltip"
+    "tooltip",
+    "wheel"
 ];
 
 #[derive(Deserialize)]
