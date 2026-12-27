@@ -3,7 +3,7 @@ use egui::{
     Role, ScrollArea, Sense, Stroke, Ui, WidgetInfo, pos2, vec2,
 };
 
-use crate::{Glass, GlassTheme, Radii};
+use crate::{Glass, GlassTheme, Radii, parts::opening};
 
 const PADDING: f32 = 6.0;
 const ROW: f32 = 32.0;
@@ -44,6 +44,7 @@ impl<'a> DropdownMenu<'a> {
         let trigger = self.trigger.interact_rect;
         let room = (window.bottom() - trigger.bottom()).max(trigger.top() - window.top());
         let height = (room - 8.0 - 2.0 * PADDING - EDGE).max(2.0 * ROW);
+        let progress = opening(self.trigger);
         Popup::menu(self.trigger)
             .align(self.align)
             .gap(8.0)
@@ -53,6 +54,7 @@ impl<'a> DropdownMenu<'a> {
                 Glass::new(colors.glass.panel)
                     .radius(GlassTheme::get(ui.ctx()).radius.menu)
                     .inner_margin(PADDING)
+                    .opening(trigger, progress)
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 1.0;
                         ui.set_min_width(self.min_width - 2.0 * PADDING);

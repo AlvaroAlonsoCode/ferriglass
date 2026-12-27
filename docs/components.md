@@ -145,6 +145,23 @@ DropdownMenu::new(&file).show(|menu| {
 });
 ```
 
+## Expanding button
+
+A round button whose actions flow out of it like drops, and back in after a choice. It takes more room
+while open, so what comes after it moves along. Use it for a few related actions with clear icons; for
+more, or for ones that need words, use a dropdown menu.
+[Source](../crates/ferriglass/src/components/expanding_button.rs)
+
+```rust
+let add = ExpandingButton::new(&mut self.adding, "➕", "Add")
+    .action("📷", "Photo")
+    .action("📋", "Note");
+match add.show(ui) {
+    Some(0) => { /* ... */ }
+    _ => {}
+}
+```
+
 ## Input
 
 A single-line text field, with an optional hint and password mode.
@@ -358,3 +375,27 @@ A text bubble shown on hover.
 let share = ui.add(Button::new("Share"));
 tooltip(&share, "Send a link");
 ```
+
+# Glass that merges
+
+`GlassContainer` draws several shapes as one surface. When they come closer than `spacing`, they flow
+into each other. Move them a little every frame to have one come out of another, as the expanding button
+does. All of them share one material, and there is room for 16.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../crates/ferriglass/tests/snapshots/merging_dark.png">
+  <img alt="Pairs of glass discs, from apart to joined, and a button joined to a panel" src="../crates/ferriglass/tests/snapshots/merging_light.png">
+</picture>
+
+```rust
+GlassContainer::new(GlassTheme::colors(ui).glass.control)
+    .spacing(12.0)
+    .show(ui, |ui, glass| {
+        glass.add(first, 18.0);
+        glass.add(second, 18.0);
+        // Text and icons go here, over the glass.
+    });
+```
+
+Dropdown menus and popovers grow out of the button that opens them. Your own popup can too, with
+`Glass::opening` and `parts::opening`.

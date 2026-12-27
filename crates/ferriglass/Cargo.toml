@@ -19,6 +19,7 @@ all = [
     "checkbox",
     "dialog",
     "dropdown_menu",
+    "expanding_button",
     "input",
     "label",
     "list",
@@ -44,6 +45,7 @@ card = []
 checkbox = []
 dialog = ["button"]
 dropdown_menu = []
+expanding_button = ["button", "tooltip"]
 input = []
 label = []
 list = []

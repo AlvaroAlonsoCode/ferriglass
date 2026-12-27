@@ -2,8 +2,9 @@
 //! still needs them.
 
 use egui::{
-    Area, Color32, Context, Frame, Id, Modal, Rect, Response, RichText, ScrollArea, Shadow, Stroke,
-    StrokeKind, Ui, WidgetText, epaint::RectShape, layers::ShapeIdx, lerp,
+    Area, Color32, Context, Frame, Id, Modal, Popup, Rect, Response, RichText, ScrollArea, Shadow,
+    Stroke, StrokeKind, Ui, WidgetText, emath::easing::cubic_out, epaint::RectShape,
+    layers::ShapeIdx, lerp,
 };
 
 use crate::{Glass, GlassTheme};
@@ -30,6 +31,20 @@ pub fn field(ui: &Ui, background: ShapeIdx, response: &Response, radius: f32) {
     if response.has_focus() {
         focus_ring(ui, rect, radius, StrokeKind::Outside);
     }
+}
+
+/// How far the popup of `trigger` has opened, from 0 to 1, for [`Glass::opening`]. Call it every
+/// frame, also while the popup is closed, so that it starts again the next time.
+pub fn opening(trigger: &Response) -> f32 {
+    let ctx = &trigger.ctx;
+    let open = Popup::is_id_open(ctx, Popup::default_response_id(trigger));
+    let time = if open {
+        ctx.global_style().animation_time * 2.0
+    } else {
+        0.0
+    };
+    let id = trigger.id.with("opening");
+    ctx.animate_bool_with_time_and_easing(id, open, time, cubic_out)
 }
 
 /// The capsule that slides along a control. It's solid white at rest and turns to glass as `held`

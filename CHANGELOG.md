@@ -55,3 +55,9 @@
   - Add `Button::min_size` and `ModalPanel::footer`.
   - Breaking: `MenuUi::item` takes a `MenuItem` or a string, and `ModalPanel` has a lifetime.
   - Copying `dialog` or `toolbar` into an app now brings `button` along.
+- Glass that merges:
+  - Add `GlassContainer`, whose shapes flow into each other when they come close.
+  - Add `expanding_button`, a round button whose actions flow out of it.
+  - Dropdown menus, selects and popovers grow out of their trigger. `Glass::opening` and
+    `parts::opening` do the same for other popups.
+- Fix glass that lost the panel beneath it when a text without visible letters was on the page.

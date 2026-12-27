@@ -16,6 +16,8 @@ pub mod checkbox;
 pub mod dialog;
 #[cfg(feature = "dropdown_menu")]
 pub mod dropdown_menu;
+#[cfg(feature = "expanding_button")]
+pub mod expanding_button;
 #[cfg(feature = "input")]
 pub mod input;
 #[cfg(feature = "label")]

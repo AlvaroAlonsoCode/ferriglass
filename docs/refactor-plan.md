@@ -16,6 +16,8 @@ test. So is phase 2, findings 9 and 17 to 20; [record 7](adr/0007-shared-parts.m
 Phase 3 covers findings 10, 11 and 13 to 15. Two parts of them are left out: submenus in a dropdown menu,
 and a limit to how deep the sidebar nests.
 
+Phase 4 covers findings 12 and 16; [record 8](adr/0008-merging-glass.md) has the reasons.
+
 ## What the review found
 
 ### Broken
@@ -109,7 +111,7 @@ Findings 10, 11 and 13 to 15. New API; existing calls keep working.
 - Toolbar: an overflow menu, and a place for the main action.
 - New `search_field` and `list` components.
 
-### 4. Glass that merges
+### 4. Glass that merges (done)
 
 Findings 12 and 16. The largest and riskiest part, so it comes last.
 
@@ -120,10 +122,6 @@ Findings 12 and 16. The largest and riskiest part, so it comes last.
 - It also saves captures, because a container needs one for all its shapes.
 
 Start with a prototype of the shader. If it is too slow on integrated graphics, stop at phase 3.
-
-## Decisions to make
-
-1. **Is phase 4 worth it?** It is what people recognise in liquid glass, but no component needs it.
 
 ## Not planned
 

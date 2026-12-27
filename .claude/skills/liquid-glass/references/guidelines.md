@@ -102,6 +102,8 @@ sample app, which puts them together. Last checked in December 2026.
 | Card | frosted, not glass; may hold glass buttons |
 | Fields, checkbox | opaque enough to read; a visible edge at rest; a clear focus ring |
 | Badge, avatar | flat; readable without its colour |
+| Glass shapes close together | one `GlassContainer`, so they merge instead of showing each other; same material for all |
+| A few related icon actions | `ExpandingButton`; a menu once they need words |
 
-Not covered by ferriglass yet: glass shapes that merge or morph into each other, as the badges do in
-Landmarks, or a button that turns into its menu. Say so if a design depends on it.
+Not covered by ferriglass: a popup that shrinks back into its button when it closes, and merging shapes
+of different tints. Say so if a design depends on it.

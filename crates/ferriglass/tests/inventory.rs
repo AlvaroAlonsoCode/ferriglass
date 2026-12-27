@@ -19,6 +19,7 @@ use ferriglass::components::{
     checkbox::Checkbox,
     dialog::Dialog,
     dropdown_menu::{DropdownMenu, MenuItem},
+    expanding_button::ExpandingButton,
     input::Input,
     label::Label,
     list::{List, ListRow},
@@ -177,6 +178,18 @@ fn example(name: &str, ui: &mut Ui) {
             ui.spacing_mut().item_spacing.y = 12.0;
             ui.add(SearchField::new(&mut String::new()).hint("Search mail"));
             ui.add(SearchField::new(&mut "ferris".to_owned()).hint("Search people"));
+        }),
+        "expanding_button" => centered(ui, [174.0, 90.0], |ui| {
+            ui.spacing_mut().item_spacing.y = 18.0;
+            for mut open in [false, true] {
+                ui.push_id(open, |ui| {
+                    ExpandingButton::new(&mut open, "➕", "Add")
+                        .action("📷", "Photo")
+                        .action("📋", "Note")
+                        .action("★", "Favourite")
+                        .show(ui)
+                });
+            }
         }),
         "tooltip" => centered(ui, [80.0, 76.0], |ui| {
             tooltip(&ui.add(Button::new("Share")), "Send a link");

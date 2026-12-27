@@ -5,7 +5,7 @@ use std::cell::{Cell, RefCell};
 use egui::{Color32, Key, Rect, Theme, pos2, vec2};
 use egui_kittest::{Harness, HarnessBuilder, kittest::Queryable as _};
 use ferriglass::{
-    Glass, GlassTheme,
+    Glass, GlassContainer, GlassTheme,
     components::{
         app_shell::AppShell,
         button::Button,
@@ -13,6 +13,7 @@ use ferriglass::{
         checkbox::Checkbox,
         dialog::Dialog,
         dropdown_menu::{DropdownMenu, MenuItem},
+        expanding_button::ExpandingButton,
         input::Input,
         label::Label,
         list::{List, ListRow},
@@ -61,6 +62,83 @@ fn glass_shows_the_content_beneath_it() {
         b > 180 && r < 60 && g < 60,
         "expected blue, got {r} {g} {b}"
     );
+}
+
+#[test]
+fn close_shapes_merge() {
+    // The pixel halfway between two discs, and one just outside the first.
+    let look = |gap: f32, inner: bool| {
+        let mut harness: Harness<'_> =
+            common::builder([200.0, 200.0], Theme::Dark).build_ui(move |ui| {
+                let all = ui.ctx().content_rect();
+                ui.painter().rect_filled(all, 0.0, Color32::WHITE);
+                let mut material = GlassTheme::colors(ui).glass.clear;
+                material.shadow = 0.0;
+                material = material.with_tint(Color32::BLACK);
+                let mut glass = GlassContainer::new(material).spacing(12.0);
+                let disc = Rect::from_min_size(pos2(20.0, 80.0), vec2(40.0, 40.0));
+                glass.add(disc, 20.0);
+                let shift = if inner { 0.0 } else { 40.0 + gap };
+                glass.add(disc.translate(vec2(shift, 0.0)), 20.0);
+                glass.paint(ui.painter());
+            });
+        harness.run_steps(2);
+        let image = harness.render().expect("render");
+        let dark = |x: f32, y: f32| image.get_pixel((x * 2.0) as u32, (y * 2.0) as u32).0[0] < 128;
+        (dark(60.0 + gap / 2.0, 100.0), dark(40.0, 78.0))
+    };
+    assert_eq!(look(10.0, false), (true, false));
+    assert_eq!(look(16.0, false), (false, false));
+    // One on top of the other stays as it is.
+    assert_eq!(look(4.0, true), (false, false));
+}
+
+#[test]
+fn many_shapes_are_all_drawn() {
+    let mut harness: Harness<'_> = common::builder([460.0, 100.0], Theme::Dark).build_ui(|ui| {
+        let all = ui.ctx().content_rect();
+        ui.painter().rect_filled(all, 0.0, Color32::WHITE);
+        let material = GlassTheme::colors(ui).glass.clear;
+        let mut glass = GlassContainer::new(material.with_tint(Color32::BLACK));
+        for i in 0..11 {
+            let at = pos2(10.0 + 40.0 * i as f32, 40.0);
+            glass.add(Rect::from_min_size(at, vec2(20.0, 20.0)), 10.0);
+        }
+        glass.paint(ui.painter());
+    });
+    harness.run_steps(2);
+    let image = harness.render().expect("render");
+    for i in 0..11 {
+        let pixel = image.get_pixel(40 + 80 * i, 100).0;
+        assert!(pixel[0] < 128, "shape {i} is missing");
+    }
+}
+
+#[test]
+fn expanding_button_reports_the_action() {
+    let picked = Cell::new(None);
+    let mut harness = Harness::new_ui_state(
+        |ui, open| {
+            let button = ExpandingButton::new(open, "+", "Add")
+                .action("a", "Photo")
+                .action("b", "Note");
+            if let Some(i) = button.show(ui) {
+                picked.set(Some(i));
+            }
+        },
+        false,
+    );
+    harness.run();
+    assert!(harness.query_by_label("Note").is_none());
+    harness.get_by_label("Add").click();
+    harness.run();
+    let (add, note) = (harness.get_by_label("Add"), harness.get_by_label("Note"));
+    assert!(note.rect().left() > add.rect().right() + 36.0);
+    note.click();
+    harness.run();
+    assert_eq!(picked.get(), Some(1));
+    assert!(!*harness.state());
+    assert!(harness.query_by_label("Note").is_none());
 }
 
 #[test]

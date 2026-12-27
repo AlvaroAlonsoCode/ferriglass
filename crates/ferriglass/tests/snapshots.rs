@@ -5,13 +5,13 @@
 mod common;
 
 use common::both_modes;
-use egui::{Popup, Theme, Vec2, vec2};
+use egui::{Popup, Rect, Theme, Vec2, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable as _};
-use ferriglass::GlassTheme;
 use ferriglass::components::{
     button::{Button, ButtonSize},
     card::Card,
     dialog::Dialog,
+    expanding_button::ExpandingButton,
     input::Input,
     popover::Popover,
     slider::Slider,
@@ -19,6 +19,7 @@ use ferriglass::components::{
     tabs::Tabs,
     toolbar::Toolbar,
 };
+use ferriglass::{GlassContainer, GlassTheme};
 
 #[test]
 fn button() {
@@ -120,6 +121,65 @@ fn dialog() {
                 });
             });
     });
+}
+
+#[test]
+fn merging() {
+    both_modes("merging", [560.0, 170.0], |ui| {
+        let material = GlassTheme::colors(ui).glass.control;
+        for (i, gap) in [28.0, 14.0, 9.0, 0.0, -24.0].into_iter().enumerate() {
+            let mut glass = GlassContainer::new(material);
+            let top = Rect::from_min_size(pos2(28.0 + 80.0 * i as f32, 14.0), Vec2::splat(56.0));
+            glass.add(top, 28.0);
+            glass.add(top.translate(vec2(0.0, 56.0 + gap)), 28.0);
+            glass.paint(ui.painter());
+        }
+        let mut glass = GlassContainer::new(material);
+        let button = Rect::from_min_size(pos2(436.0, 14.0), vec2(100.0, 36.0));
+        glass.add(button, 18.0);
+        glass.add(
+            Rect::from_min_size(pos2(454.0, 44.0), vec2(64.0, 100.0)),
+            18.0,
+        );
+        glass.paint(ui.painter());
+    });
+}
+
+/// Halfway, which is the part that settled screenshots don't show.
+#[test]
+fn opening() {
+    let mut harness: Harness<'_, bool> = common::builder([460.0, 190.0], Theme::Light)
+        .with_step_dt(0.02)
+        .build_ui_state(
+            |ui, open| {
+                common::busy_background(ui);
+                egui::Frame::NONE.inner_margin(20.0).show(ui, |ui| {
+                    ui.horizontal_top(|ui| {
+                        let trigger = ui.add(Button::new("Options"));
+                        Popover::new(&trigger).show(|ui| {
+                            ui.set_min_size(vec2(150.0, 90.0));
+                            ui.label("Sort by name");
+                        });
+                        ui.add_space(100.0);
+                        ExpandingButton::new(open, "➕", "Add")
+                            .action("📷", "Photo")
+                            .action("📋", "Note")
+                            .action("★", "Favourite")
+                            .show(ui);
+                    });
+                });
+            },
+            false,
+        );
+    // The harness turns animations off.
+    harness
+        .ctx
+        .all_styles_mut(|style| style.animation_time = 0.1);
+    harness.run_steps(8);
+    harness.get_by_label("Options").click();
+    *harness.state_mut() = true;
+    harness.run_steps(3);
+    harness.snapshot("opening");
 }
 
 #[test]
