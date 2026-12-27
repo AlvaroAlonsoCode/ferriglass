@@ -12,14 +12,14 @@ and text gets hard to read. So before styling anything, decide which layer it be
 | Layer | Examples | Surface in ferriglass |
 |---|---|---|
 | The window itself | page of an app shell | `colors.page`, plain |
-| Controls and bars | button, toolbar group, tabs | `colors.regular` |
-| Larger floating panels | sidebar, dialog, sheet, popover, menu, tooltip | `colors.thick` |
-| A pane beside the content | inspector | `colors.surface`, up to the window edge, no shadow |
-| Content that groups things | card | `colors.surface` (frosted, doesn't refract) |
-| Where the page scrolls under a bar | app shell | `colors.edge`, only while something is under it |
+| Controls and bars | button, toolbar group, tabs | `colors.glass.control` |
+| Larger floating panels | sidebar, dialog, sheet, popover, menu, tooltip | `colors.glass.panel` |
+| A pane beside the content | inspector | `colors.material.surface`, up to the window edge, no shadow |
+| Content that groups things | card | `colors.material.surface` (frosted, doesn't refract) |
+| Where the page scrolls under a bar | app shell | `colors.material.edge`, only while something is under it |
 | What people type or pick in | input, textarea, select, checkbox | `colors.field` with a `colors.outline` edge |
 | Anything already on glass | dialog button, selected row or tab | `colors.fill`, flat |
-| A knob while it's held | slider, switch | `colors.clear`; solid white at rest |
+| A knob while it's held | slider, switch | `colors.glass.clear`; solid white at rest |
 | Status and decoration | badge, avatar, skeleton, separator | flat colours |
 
 ## References
@@ -93,14 +93,14 @@ Common causes:
 
 | Symptom | Usual cause | Fix |
 |---|---|---|
-| Text hard to read on glass | brightness range too wide, or `clear` under text | narrow `luma`, or use `regular` or `thick` |
+| Text hard to read on glass | brightness range too wide, or `glass.clear` under text | narrow `luma`, or use `glass.control` or `glass.panel` |
 | Everything looks the same | content painted as glass | move it to `surface`, `field` or a flat colour |
 | Muddy or double edges | glass on glass | `Glass::is_under`, then `colors.fill` |
 | Dark panel vanishes into the page | tint too close to the page colour | lighten the tint, then recheck contrast |
 | Hue shifts when dimmed | brightness added or subtracted | scale towards black or white instead |
 | Corners look off when nested | same radius inside and outside | inner radius = outer radius - padding |
 | Sidebar floats over nothing | the page stops beside it | `AppShell`, with a `hero` or `shelf` |
-| Toolbar text lost while scrolling | no scroll edge under it | `AppShell::page`, or `colors.edge` with `Glass::fade` |
+| Toolbar text lost while scrolling | no scroll edge under it | `AppShell::page`, or `colors.material.edge` with `Glass::fade` |
 | Row on a panel never looks pressed | the panel's background senses only drags | sense clicks and drags |
 | Grey band at the ends of a list on glass | egui's own scroll fade | `spacing_mut().scroll.fade.strength = 0.0` |
 

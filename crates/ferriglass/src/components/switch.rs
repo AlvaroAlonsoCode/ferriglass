@@ -1,9 +1,11 @@
 use egui::{
-    Color32, Rect, Response, Role, Sense, Shadow, Stroke, StrokeKind, Ui, Widget, WidgetInfo, lerp,
-    pos2, vec2,
+    Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, Widget, WidgetInfo, lerp, pos2, vec2,
 };
 
-use crate::{Glass, GlassTheme};
+use crate::{
+    GlassTheme,
+    parts::{focus_ring, knob},
+};
 
 /// An on/off switch whose knob turns to glass while it is held.
 #[must_use = "add it with ui.add"]
@@ -54,37 +56,11 @@ impl Widget for Switch<'_> {
             let size = vec2(35.0, 25.0) + vec2(5.0, 5.0) * held.max(0.3 * hover);
             let inset = 2.5 + size.x.min(35.0) / 2.0;
             let x = lerp(rect.left() + inset..=rect.right() - inset, t);
-            let knob = Rect::from_center_size(pos2(x, rect.center().y), size);
-            let white = lerp(245.0..=40.0, held) as u8;
-            let mut material = colors
-                .clear
-                .with_tint(Color32::from_rgba_unmultiplied(255, 255, 255, white));
-            material.shadow_blur = 5.0;
-            material.fallback = Color32::WHITE;
-            // Solid at rest; only a knob that is being moved is glass.
-            if held > 0.0 {
-                Glass::new(material)
-                    .radius(radius)
-                    .paint(ui.painter(), knob);
-            } else {
-                let shadow = Shadow {
-                    offset: [0, 1],
-                    blur: 5,
-                    spread: 0,
-                    color: Color32::from_black_alpha(60),
-                };
-                ui.painter().add(shadow.as_shape(knob, knob.height() / 2.0));
-                ui.painter()
-                    .rect_filled(knob, knob.height() / 2.0, Color32::WHITE);
-            }
+            let handle = Rect::from_center_size(pos2(x, rect.center().y), size);
+            knob(ui, handle, held);
 
             if response.has_focus() {
-                ui.painter().rect_stroke(
-                    rect,
-                    radius,
-                    Stroke::new(2.0, colors.accent),
-                    StrokeKind::Outside,
-                );
+                focus_ring(ui, rect, radius, StrokeKind::Outside);
             }
         }
         response

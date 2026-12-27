@@ -12,7 +12,13 @@
 ## 1. Tokens
 
 `GlassTheme::colors(ui)` gives the palette for the current mode, already adjusted for increased
-contrast. `GlassTheme::get(ctx)` gives sizes: `radius`, `control_height`, `padding`.
+contrast. `GlassTheme::get(ctx)` gives sizes: `control_height`, `padding`, and two groups:
+
+- `text`: `caption`, `body`, `headline`, `title`, `large_title`.
+- `radius`: `modal`, `panel`, `card`, `menu`, `field`, `small`. For something inside a rounded panel,
+  `Radii::inside(outer, gap)`. Small controls are capsules: half their height.
+
+Don't type a font size or a radius in a component; `tests/style.rs` fails if you do.
 
 | Token | For |
 |---|---|
@@ -26,8 +32,8 @@ contrast. `GlassTheme::get(ctx)` gives sizes: `radius`, `control_height`, `paddi
 | `outline` | edge of an empty field, checkbox or switch; 3:1 on the page and on a card |
 | `scrim` | dims the page behind a modal |
 | `page` | the window behind everything |
-| `regular`, `thick`, `clear` | liquid glass |
-| `surface`, `edge` | frosted, for content; blur without an edge or shadow, for a page under a bar |
+| `glass.control`, `glass.panel`, `glass.clear` | liquid glass |
+| `material.surface`, `material.edge` | frosted, for content; blur without an edge or shadow, for a page under a bar |
 
 `accent` as text on glass is too faint, mostly in dark mode; that is what `accent_text` is for.
 
@@ -38,8 +44,8 @@ A panel. `show` also sets the text colour, and tells its content that it is on g
 ```rust
 let theme = GlassTheme::get(ui.ctx());
 let colors = GlassTheme::colors(ui);
-Glass::new(colors.thick)
-    .radius(theme.radius)
+Glass::new(colors.glass.panel)
+    .radius(theme.radius.panel)
     .inner_margin(theme.padding)
     .show(ui, content)
 ```
@@ -50,11 +56,11 @@ A control that may end up on a panel:
 if Glass::is_under(ui) {
     ui.painter().rect_filled(rect, height / 2.0, colors.fill);
 } else {
-    Glass::new(colors.regular).radius(height).paint(ui.painter(), rect);
+    Glass::new(colors.glass.control).radius(height).paint(ui.painter(), rect);
 }
 ```
 
-Coloured glass for the main action: `colors.regular.accented(colors.accent)`.
+Coloured glass for the main action: `colors.glass.control.accented(colors.accent)`.
 
 Glass painted by hand with a `Ui` on top: give the builder `.ui_stack_info(Glass::stack_info())`, or
 the controls inside won't know. `sidebar.rs` does this.
@@ -69,14 +75,14 @@ The two effects it is built from work anywhere:
 // Beside a picture: goes on as a blurred reflection of what is right of `x`.
 Glass::new(material).radius(0.0).mirror(x).paint(ui.painter(), beside);
 // Over the top of a page: blurs it, and lets go over the last 40 pt.
-Glass::new(colors.edge).radius(0.0).fade(40.0).paint(ui.painter(), bar);
+Glass::new(colors.material.edge).radius(0.0).fade(40.0).paint(ui.painter(), bar);
 ```
 
 Something that floats over the page but under windows gets a layer of its own, as in `ShellUi::layer`.
 In the page's own layer the wheel and clicks would go to the page beneath.
 
-A field: fill with `colors.field`, a 1 pt outline in `colors.outline`, and a 2 pt `colors.accent` ring
-when focused. See `input.rs`.
+What several components draw is in `crate::parts`: `focus_ring`, `field` (the box, its edge and its
+states), `knob`, and `ModalPanel` for anything over a dimmed page. Use them instead of a copy.
 
 Animation: `ctx.animate_bool(id, on)`, or a multiple of `ui.style().animation_time`. A fixed number of
 seconds keeps moving for people who turned animations off.

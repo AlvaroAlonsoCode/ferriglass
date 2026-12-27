@@ -39,8 +39,8 @@ impl<'a> Popover<'a> {
             .show(|ui| {
                 let theme = GlassTheme::get(ui.ctx());
                 let colors = GlassTheme::colors(ui);
-                Glass::new(colors.thick)
-                    .radius(theme.radius * 0.8)
+                Glass::new(colors.glass.panel)
+                    .radius(theme.radius.menu)
                     .inner_margin(theme.padding * 0.8)
                     .show(ui, content)
                     .inner

@@ -44,7 +44,7 @@ sample app, which puts them together. Last checked in December 2026.
 
 - Text has a contrast of 4.5:1 or more over any background; icons, bold text and text from 18 pt,
   3:1. The background isn't yours to choose, so try black, white and saturated colours.
-- `regular` and `thick` adjust the brightness behind them. `clear` doesn't: keep it for photos and
+- `glass.control` and `glass.panel` adjust the brightness behind them. `glass.clear` doesn't: keep it for photos and
   video, with a dark layer of about 35% under it if the picture is bright.
 - A bar's title isn't on glass, so it needs the scroll edge behind it when it is over a picture.
 - White text on a picture needs the picture darkened behind it: 55% black is enough even for white.
@@ -97,7 +97,7 @@ sample app, which puts them together. Last checked in December 2026.
 | Sidebar | opaque enough for long lists; accent icons; flat selected row; content visible beneath; two levels at most, then a list of its own; nothing vital at the bottom |
 | Inspector | frosted, not glass; doesn't dim or block the page; its button is last in the toolbar |
 | Dialog, sheet | dimmed page; flat buttons; a way out that isn't the main action; scrolls when it is taller than the window |
-| Popover, menu, tooltip | thick glass; close to the trigger; no second background inside; icons for common actions |
+| Popover, menu, tooltip | `glass.panel`; close to the trigger; no second background inside; icons for common actions |
 | Card | frosted, not glass; may hold glass buttons |
 | Fields, checkbox | opaque enough to read; a visible edge at rest; a clear focus ring |
 | Badge, avatar | flat; readable without its colour |

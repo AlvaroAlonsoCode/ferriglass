@@ -3,7 +3,7 @@ use egui::{
     Stroke, Ui, WidgetInfo, pos2, vec2,
 };
 
-use crate::{Glass, GlassTheme};
+use crate::{Glass, GlassTheme, Radii};
 
 const PADDING: f32 = 6.0;
 const ROW: f32 = 32.0;
@@ -50,8 +50,8 @@ impl<'a> DropdownMenu<'a> {
             .frame(Frame::NONE)
             .show(|ui| {
                 let colors = GlassTheme::colors(ui);
-                Glass::new(colors.thick)
-                    .radius(18.0)
+                Glass::new(colors.glass.panel)
+                    .radius(GlassTheme::get(ui.ctx()).radius.menu)
                     .inner_margin(PADDING)
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 1.0;
@@ -102,9 +102,9 @@ impl MenuUi<'_> {
 
 fn row(ui: &mut Ui, text: &str, checked: Option<bool>, color: Color32) -> Response {
     let colors = GlassTheme::colors(ui);
-    let galley = ui
-        .painter()
-        .layout_no_wrap(text.to_owned(), FontId::proportional(14.0), color);
+    let theme = GlassTheme::get(ui.ctx());
+    let font = FontId::proportional(theme.text.body);
+    let galley = ui.painter().layout_no_wrap(text.to_owned(), font, color);
     let tick = if checked.is_some() { 22.0 } else { 0.0 };
     let size = vec2(galley.size().x + 24.0 + tick, ROW);
     let (rect, response) = ui.allocate_at_least(size, Sense::click());
@@ -113,13 +113,14 @@ fn row(ui: &mut Ui, text: &str, checked: Option<bool>, color: Color32) -> Respon
         None => WidgetInfo::labeled(Role::MenuItem, ui.is_enabled(), text),
     });
     if response.hovered() || response.has_focus() {
+        let radius = Radii::inside(theme.radius.menu, PADDING);
         let press = if response.is_pointer_button_down_on() {
             1.8
         } else {
             1.0
         };
         ui.painter()
-            .rect_filled(rect, 12.0, colors.fill.gamma_multiply(press));
+            .rect_filled(rect, radius, colors.fill.gamma_multiply(press));
     }
     if checked == Some(true) {
         let center = pos2(rect.left() + 18.0, rect.center().y);

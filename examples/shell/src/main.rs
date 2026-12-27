@@ -131,7 +131,8 @@ impl Shell {
             360.0,
             |ui, rect| landscape(ui, rect, self.place),
             |ui| {
-                ui.label(RichText::new(name).size(30.0).strong());
+                let size = GlassTheme::get(ui.ctx()).text.large_title;
+                ui.label(RichText::new(name).size(size).strong());
                 ui.label(format!("{height} m above the sea"));
                 ui.add_space(8.0);
                 ui.add(Button::new("Plan a visit").prominent());
@@ -173,7 +174,8 @@ fn details(ui: &mut Ui, place: usize, offline: &mut bool, distance: &mut f32) {
     let muted = GlassTheme::colors(ui).muted;
     let (name, height, ..) = PLACES[place];
     ui.spacing_mut().item_spacing.y = 12.0;
-    ui.label(RichText::new(name).size(18.0).strong());
+    let size = GlassTheme::get(ui.ctx()).text.title;
+    ui.label(RichText::new(name).size(size).strong());
     ui.horizontal(|ui| {
         ui.add(Badge::new(format!("{height} m")));
         ui.add(Badge::new("Open all year"));

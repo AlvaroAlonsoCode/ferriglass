@@ -11,7 +11,7 @@ beneath the sidebar and inspector, grouped toolbars, and the blur where a page s
 [Record 6](adr/0006-page-beneath-the-panels.md) says why it works the way it does.
 
 Phase 1 is done too: findings 1 to 8 are fixed, and each one except 8, which is documentation, has a
-test.
+test. So is phase 2, findings 9 and 17 to 20; [record 7](adr/0007-shared-parts.md) has the reasons.
 
 ## What the review found
 
@@ -81,7 +81,7 @@ palettes have to add.
 
 Done when a test covers each one, and `contrast.rs` asks for 3:1 on outlines.
 
-### 2. Shared foundations
+### 2. Shared foundations (done)
 
 Findings 9 and 17 to 20. **Breaking**, so do it once and before there are more users.
 
@@ -120,11 +120,7 @@ Start with a prototype of the shader. If it is too slow on integrated graphics, 
 
 ## Decisions to make
 
-1. **Rename the materials** (phase 2)? It breaks custom themes. Recommended: the current names will
-   confuse anyone who comes from Apple's documentation.
-2. **Copies or public helpers?** Helpers remove about ten copies, but a component copied into an app
-   then depends on more of the core. Recommended: helpers for the focus ring, knob and modal.
-3. **Is phase 4 worth it?** It is what people recognise in liquid glass, but no component needs it.
+1. **Is phase 4 worth it?** It is what people recognise in liquid glass, but no component needs it.
 
 ## Not planned
 

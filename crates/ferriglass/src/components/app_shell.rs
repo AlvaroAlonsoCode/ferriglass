@@ -130,7 +130,7 @@ impl ShellUi<'_> {
             let material = Material {
                 highlight: 0.0,
                 shadow: 0.0,
-                ..colors.surface
+                ..colors.material.surface
             };
             Glass::new(material).radius(0.0).paint(ui.painter(), rect);
             let line = Stroke::new(1.0, colors.track);
@@ -220,7 +220,7 @@ impl ShellUi<'_> {
             let bar = window.with_max_y(safe.top() + FADE / 2.0);
             let mut painter = self.ui.painter().clone();
             painter.multiply_opacity(shown);
-            Glass::new(GlassTheme::colors(self.ui).edge)
+            Glass::new(GlassTheme::colors(self.ui).material.edge)
                 .radius(0.0)
                 .fade(FADE)
                 .paint(&painter, bar);
@@ -338,7 +338,7 @@ impl PageUi<'_> {
             saturation: 1.0,
             tint: Color32::TRANSPARENT,
             fallback: Color32::TRANSPARENT,
-            ..GlassTheme::colors(self.ui).edge
+            ..GlassTheme::colors(self.ui).material.edge
         };
         for (side, edge) in [
             (row.with_max_x(rect.left()), rect.left()),
@@ -371,7 +371,8 @@ impl PageUi<'_> {
     pub fn shelf<R>(&mut self, title: &str, content: impl FnOnce(&mut Ui) -> R) -> R {
         let left = self.safe.left() + self.padding - self.window.left();
         let right = self.window.right() - self.safe.right() + self.padding;
-        self.section(|ui| ui.label(RichText::new(title).size(18.0).strong()));
+        let size = GlassTheme::get(self.ui.ctx()).text.title;
+        self.section(|ui| ui.label(RichText::new(title).size(size).strong()));
         ScrollArea::horizontal()
             .id_salt(title)
             .auto_shrink([false, true])

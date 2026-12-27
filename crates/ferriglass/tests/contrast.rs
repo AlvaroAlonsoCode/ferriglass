@@ -66,16 +66,32 @@ fn text_is_readable_on_glass() {
         ];
         let on_accent = vec![("on_accent", p.on_accent, 4.5)];
         let checks = [
-            ("regular", p.regular, vec![("text", p.text, 4.5)]),
-            ("thick", p.thick, panel.clone()),
-            ("surface", p.surface, panel),
-            ("edge", p.edge, vec![("text", p.text, 4.5)]),
-            ("accent", p.regular.accented(p.accent), on_accent.clone()),
-            ("destructive", p.regular.accented(p.destructive), on_accent),
+            (
+                "glass.control",
+                p.glass.control,
+                vec![("text", p.text, 4.5)],
+            ),
+            ("glass.panel", p.glass.panel, panel.clone()),
+            ("material.surface", p.material.surface, panel),
+            (
+                "material.edge",
+                p.material.edge,
+                vec![("text", p.text, 4.5)],
+            ),
+            (
+                "accent",
+                p.glass.control.accented(p.accent),
+                on_accent.clone(),
+            ),
+            (
+                "destructive",
+                p.glass.control.accented(p.destructive),
+                on_accent,
+            ),
         ];
         for (name, material, texts) in checks {
             for (backdrop, glass) in BACKDROPS.into_iter().zip(seen(mode, material)) {
-                if name == "thick" {
+                if name == "glass.panel" {
                     // A selected row: its label, and its icon, which needs less contrast.
                     let row = glass.blend(p.fill);
                     for (text, color, wanted) in
@@ -89,7 +105,7 @@ fn text_is_readable_on_glass() {
                         }
                     }
                 }
-                if name == "regular" {
+                if name == "glass.control" {
                     let ratio = contrast(p.muted, backdrop.blend(p.field));
                     if ratio < 4.5 {
                         failed.push(format!(
@@ -119,7 +135,7 @@ fn control_edges_are_visible() {
         let p = theme.palette(mode == Theme::Dark);
         let page = p.page.to_opaque();
         // What `surface` looks like on a plain page.
-        let [r, g, b, a] = p.surface.tint.to_srgba_unmultiplied();
+        let [r, g, b, a] = p.material.surface.tint.to_srgba_unmultiplied();
         let card = page.blend(Color32::from_rgba_unmultiplied(r, g, b, a));
         for (name, behind) in [("page", page), ("card", card)] {
             let ratio = contrast(behind.blend(p.outline), behind);

@@ -1,8 +1,6 @@
-use egui::{
-    Frame, Id, Margin, Response, Shape, Stroke, StrokeKind, TextEdit, Ui, Widget, epaint::RectShape,
-};
+use egui::{FontId, Frame, Id, Margin, Response, Shape, TextEdit, Ui, Widget};
 
-use crate::GlassTheme;
+use crate::{GlassTheme, parts::field};
 
 /// A single-line text field.
 #[must_use = "add it with ui.add"]
@@ -52,18 +50,21 @@ impl<'a> Input<'a> {
 impl Widget for Input<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
         let colors = GlassTheme::colors(ui);
-        let height = GlassTheme::get(ui.ctx()).control_height;
-        let line = ui.text_style_height(&egui::TextStyle::Body);
+        let theme = GlassTheme::get(ui.ctx());
+        let height = theme.control_height;
+        let font = FontId::proportional(theme.text.body);
+        let line = ui.fonts_mut(|f| f.row_height(&font));
         let background = ui.painter().add(Shape::Noop);
 
         let mut edit = TextEdit::singleline(self.text)
             .hint_text(self.hint)
             .password(self.password)
+            .font(font)
             .text_color(colors.text)
             .desired_width(self.width)
             .frame(Frame::NONE.inner_margin(Margin::symmetric(
                 16,
-                ((height - line) / 2.0).max(0.0) as i8,
+                ((height - line) / 2.0).max(0.0).round() as i8,
             )));
         if let Some(id) = self.id {
             edit = edit.id(id);
@@ -78,25 +79,7 @@ impl Widget for Input<'_> {
         ui.ctx()
             .accesskit_node_builder(response.id, |node| node.set_label(self.label));
 
-        let rect = response.rect;
-        let radius = rect.height() / 2.0;
-        let hover = ui
-            .ctx()
-            .animate_bool(response.id.with("hover"), response.hovered());
-        let outline = Stroke::new(
-            1.0 + 0.5 * hover,
-            colors.outline.lerp_to_gamma(colors.text, hover),
-        );
-        let shape = RectShape::new(rect, radius, colors.field, outline, StrokeKind::Inside);
-        ui.painter().set(background, shape);
-        if response.has_focus() {
-            ui.painter().rect_stroke(
-                rect,
-                radius,
-                Stroke::new(2.0, colors.accent),
-                StrokeKind::Outside,
-            );
-        }
+        field(ui, background, &response, response.rect.height() / 2.0);
         response
     }
 }

@@ -19,6 +19,7 @@
 mod batch;
 pub mod components;
 mod glass;
+pub mod parts;
 mod render;
 mod theme;
 
@@ -26,4 +27,6 @@ pub use egui;
 pub use egui_wgpu;
 pub use glass::Glass;
 pub use render::{install, install_with, is_installed};
-pub use theme::{GlassTheme, Material, Palette};
+pub use theme::{
+    FrostedMaterials, GlassMaterials, GlassTheme, Material, Palette, Radii, TypeScale,
+};

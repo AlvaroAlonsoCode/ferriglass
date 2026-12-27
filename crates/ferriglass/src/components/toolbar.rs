@@ -17,7 +17,7 @@ impl Toolbar {
 
     pub fn show<R>(self, ui: &mut Ui, content: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
         let colors = GlassTheme::colors(ui);
-        Glass::new(colors.regular)
+        Glass::new(colors.glass.control)
             .radius(f32::INFINITY)
             .inner_margin(Margin::same(4))
             .show(ui, |ui| {
@@ -67,15 +67,16 @@ impl ToolbarRow<'_> {
         let title = title.into();
         let ui = &mut *self.ui;
         let trailing = ui.data(|d| d.get_temp::<f32>(self.id)).unwrap_or_default();
+        let theme = GlassTheme::get(ui.ctx());
         let color = GlassTheme::colors(ui).text;
         let galley = WidgetText::from(RichText::new(&title).color(color)).into_galley(
             ui,
             Some(TextWrapMode::Truncate),
             (ui.available_width() - trailing - 16.0).max(0.0),
-            FontId::proportional(17.0),
+            FontId::proportional(theme.text.headline),
         );
         // As tall as a group, so that both are centred on the same line.
-        let height = GlassTheme::get(ui.ctx()).control_height + 8.0;
+        let height = theme.control_height + 8.0;
         let size = vec2(galley.size().x + 16.0, height);
         let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
         response.widget_info(|| WidgetInfo::labeled(Role::Heading, true, &title));

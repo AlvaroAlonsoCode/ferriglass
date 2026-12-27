@@ -41,15 +41,22 @@ impl Label {
     /// Clicking the caption focuses the field that `field` returns.
     pub fn show(self, ui: &mut Ui, field: impl FnOnce(&mut Ui) -> Response) -> Response {
         let colors = GlassTheme::colors(ui);
+        let text_size = GlassTheme::get(ui.ctx()).text;
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
             let caption = ui
                 .horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 3.0;
-                    let text = RichText::new(self.text).size(13.0).color(colors.text);
+                    let text = RichText::new(self.text)
+                        .size(text_size.body)
+                        .color(colors.text);
                     let caption = ui.add(egui::Label::new(text).sense(egui::Sense::CLICK));
                     if self.required {
-                        ui.label(RichText::new("*").size(13.0).color(colors.destructive_text));
+                        ui.label(
+                            RichText::new("*")
+                                .size(text_size.body)
+                                .color(colors.destructive_text),
+                        );
                     }
                     caption
                 })
@@ -61,11 +68,15 @@ impl Label {
             if let Some(error) = self.error {
                 ui.label(
                     RichText::new(error)
-                        .size(12.0)
+                        .size(text_size.caption)
                         .color(colors.destructive_text),
                 );
             } else if let Some(help) = self.help {
-                ui.label(RichText::new(help).size(12.0).color(colors.muted));
+                ui.label(
+                    RichText::new(help)
+                        .size(text_size.caption)
+                        .color(colors.muted),
+                );
             }
             response
         })

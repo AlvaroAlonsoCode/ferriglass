@@ -1,9 +1,9 @@
 use egui::{
-    Color32, Response, RichText, Role, Sense, Stroke, StrokeKind, TextStyle, TextWrapMode, Ui,
-    Widget, WidgetInfo, WidgetText, vec2,
+    Color32, FontId, Response, Role, Sense, StrokeKind, TextWrapMode, Ui, Widget, WidgetInfo,
+    WidgetText, vec2,
 };
 
-use crate::{Glass, GlassTheme};
+use crate::{Glass, GlassTheme, parts::focus_ring};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ButtonVariant {
@@ -49,7 +49,7 @@ impl Button {
     pub fn icon(icon: impl Into<String>, label: impl Into<String>) -> Self {
         Self {
             label: Some(label.into()),
-            ..Self::new(RichText::new(icon).size(17.0))
+            ..Self::new(icon.into())
         }
     }
 
@@ -79,13 +79,19 @@ impl Button {
 impl Widget for Button {
     fn ui(self, ui: &mut Ui) -> Response {
         let colors = GlassTheme::colors(ui);
-        let base = GlassTheme::get(ui.ctx()).control_height;
+        let theme = GlassTheme::get(ui.ctx());
+        let base = theme.control_height;
         let (height, padding) = match self.size {
             ButtonSize::Small => (base * 0.8, 12.0),
             ButtonSize::Medium => (base, 18.0),
             ButtonSize::Large => (base * 1.25, 24.0),
         };
         let round = self.label.is_some();
+        let font = if round {
+            theme.text.headline
+        } else {
+            theme.text.body
+        };
         let label = self.label.unwrap_or_else(|| self.text.text().to_owned());
         // A surrounding card sets its own text colour, which would win over the variant's.
         let inherited = ui.visuals_mut().override_text_color.take();
@@ -93,7 +99,7 @@ impl Widget for Button {
             ui,
             Some(TextWrapMode::Extend),
             f32::INFINITY,
-            TextStyle::Button,
+            FontId::proportional(font),
         );
         ui.visuals_mut().override_text_color = inherited;
         let width = if round {
@@ -118,8 +124,8 @@ impl Widget for Button {
                 ButtonVariant::Destructive => (Some(colors.destructive), colors.on_accent),
             };
             let mut material = match accent {
-                Some(color) => colors.regular.accented(color),
-                None => colors.regular,
+                Some(color) => colors.glass.control.accented(color),
+                None => colors.glass.control,
             };
             material.highlight = (material.highlight + 0.35 * hover).min(1.0);
             material.blur *= 1.0 - 0.5 * press;
@@ -143,12 +149,7 @@ impl Widget for Button {
                 ui.painter().rect_filled(shape, height / 2.0, glow);
             }
             if response.has_focus() {
-                ui.painter().rect_stroke(
-                    shape,
-                    height / 2.0,
-                    Stroke::new(2.0, colors.accent),
-                    StrokeKind::Outside,
-                );
+                focus_ring(ui, shape, height / 2.0, StrokeKind::Outside);
             }
             ui.painter()
                 .galley(rect.center() - galley.size() / 2.0, galley, text);

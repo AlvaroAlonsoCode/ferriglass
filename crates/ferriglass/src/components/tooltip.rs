@@ -8,8 +8,9 @@ pub fn tooltip(response: &Response, text: impl Into<WidgetText>) {
     tooltip.popup = tooltip.popup.frame(Frame::NONE);
     tooltip.show(|ui| {
         let colors = GlassTheme::colors(ui);
-        Glass::new(colors.thick)
-            .radius(12.0)
+        let radius = GlassTheme::get(ui.ctx()).radius.menu;
+        Glass::new(colors.glass.panel)
+            .radius(radius)
             .inner_margin(Margin::symmetric(12, 7))
             .show(ui, |ui| ui.label(text.into()));
     });
