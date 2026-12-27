@@ -70,7 +70,9 @@ impl Widget for Slider<'_> {
         if ui.is_rect_visible(rect) {
             let x = remap_clamp(value, min..=max, ends);
             let track = Rect::from_center_size(rect.center(), vec2(rect.width(), 6.0));
-            ui.painter().rect_filled(track, 3.0, colors.track);
+            let outline = Stroke::new(1.0, colors.outline);
+            ui.painter()
+                .rect(track, 3.0, colors.track, outline, StrokeKind::Inside);
             let filled = track.with_max_x(x);
             ui.painter().rect_filled(filled, 3.0, colors.accent);
 
@@ -78,9 +80,12 @@ impl Widget for Slider<'_> {
                 response.id.with("held"),
                 response.is_pointer_button_down_on(),
             );
+            let hover = ui
+                .ctx()
+                .animate_bool(response.id.with("hover"), response.hovered());
             let knob = Rect::from_center_size(
                 pos2(x, rect.center().y),
-                vec2(34.0, 22.0) + vec2(8.0, 8.0) * held,
+                vec2(34.0, 22.0) + vec2(8.0, 8.0) * held.max(0.25 * hover),
             );
             let white = lerp(245.0..=30.0, held) as u8;
             let mut material = colors

@@ -63,6 +63,8 @@ pub struct Palette {
     pub destructive_text: Color32,
     /// Unfilled parts of a control, such as a slider track.
     pub track: Color32,
+    /// Edge of a control that would be hard to find without it, such as an empty field.
+    pub outline: Color32,
     /// Selected rows, and buttons that already sit on glass.
     pub fill: Color32,
     /// Behind what people type or pick in a form.
@@ -180,6 +182,7 @@ impl Default for GlassTheme {
                 destructive: Color32::from_rgb(204, 32, 44),
                 destructive_text: Color32::from_rgb(176, 20, 34),
                 track: Color32::from_rgba_unmultiplied(90, 96, 112, 90),
+                outline: Color32::from_rgba_unmultiplied(90, 96, 112, 190),
                 fill: Color32::from_rgba_unmultiplied(90, 96, 112, 44),
                 field: Color32::from_rgba_unmultiplied(255, 255, 255, 205),
                 scrim: Color32::from_black_alpha(50),
@@ -199,6 +202,7 @@ impl Default for GlassTheme {
                 destructive: Color32::from_rgb(214, 48, 58),
                 destructive_text: Color32::from_rgb(255, 158, 158),
                 track: Color32::from_rgba_unmultiplied(200, 206, 224, 70),
+                outline: Color32::from_rgba_unmultiplied(200, 206, 224, 130),
                 fill: Color32::from_rgba_unmultiplied(200, 206, 224, 40),
                 field: Color32::from_rgba_unmultiplied(16, 18, 24, 205),
                 scrim: Color32::from_black_alpha(110),
@@ -239,6 +243,7 @@ impl GlassTheme {
         if theme.increase_contrast {
             colors.muted = colors.text;
             colors.track = colors.text.gamma_multiply(0.65);
+            colors.outline = colors.text;
             colors.fill = colors.text.gamma_multiply(0.22);
             colors.field = colors.field.to_opaque();
         }

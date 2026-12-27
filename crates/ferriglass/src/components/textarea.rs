@@ -75,7 +75,13 @@ impl Widget for Textarea<'_> {
 
         let rect = response.rect;
         let radius = 18.0;
-        let outline = Stroke::new(1.0, colors.track);
+        let hover = ui
+            .ctx()
+            .animate_bool(response.id.with("hover"), response.hovered());
+        let outline = Stroke::new(
+            1.0 + 0.5 * hover,
+            colors.outline.lerp_to_gamma(colors.text, hover),
+        );
         let shape = RectShape::new(rect, radius, colors.field, outline, StrokeKind::Inside);
         ui.painter().set(background, shape);
         if response.has_focus() {

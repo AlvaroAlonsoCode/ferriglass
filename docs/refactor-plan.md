@@ -10,6 +10,9 @@ The [app shell](components.md#app-shell) covers the structure of Apple's Landmar
 beneath the sidebar and inspector, grouped toolbars, and the blur where a page scrolls under a bar.
 [Record 6](adr/0006-page-beneath-the-panels.md) says why it works the way it does.
 
+Phase 1 is done too: findings 1 to 8 are fixed, and each one except 8, which is documentation, has a
+test.
+
 ## What the review found
 
 ### Broken
@@ -64,12 +67,13 @@ beneath the sidebar and inspector, grouped toolbars, and the blur where a page s
 
 Each one is a pull request, or a few, and leaves the library working.
 
-### 1. Fix what is broken
+### 1. Fix what is broken (done)
 
-Findings 1 to 8. No API changes, except a new `Dialog::dismissible(false)`.
+Findings 1 to 8. New: `dismissible(false)` for dialogs and sheets, and an `outline` colour, which custom
+palettes have to add.
 
-- Menus and modals scroll when they are taller than the window. The title and the buttons of a modal
-  stay in view.
+- Menus and modals scroll when they are taller than the window. The title stays in view.
+  Keeping the buttons in view as well needs `Dialog::actions`, so that moved to phase 3.
 - Hover and pressed states, driven by `animation_time`.
 - Tabs are one stop, and the arrow keys select.
 - The docs say when a label needs a card behind it.
@@ -95,7 +99,8 @@ them.
 
 Findings 10, 11 and 13 to 15. New API; existing calls keep working.
 
-- `Dialog::actions`, which puts the buttons in the right order.
+- `Dialog::actions`, which puts the buttons in the right order and keeps them in view
+  while the content scrolls.
 - Icons, shortcuts and disabled items in menus.
 - Sidebar: `resizable`, an icon colour, and folding in a narrow `AppShell`.
 - Toolbar: an overflow menu, and a place for the main action.

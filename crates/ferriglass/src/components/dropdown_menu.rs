@@ -1,9 +1,14 @@
 use egui::{
-    Color32, FontId, Frame, InnerResponse, Popup, RectAlign, Response, Role, Sense, Stroke, Ui,
-    WidgetInfo, pos2, vec2,
+    Color32, FontId, Frame, InnerResponse, Popup, RectAlign, Response, Role, ScrollArea, Sense,
+    Stroke, Ui, WidgetInfo, pos2, vec2,
 };
 
 use crate::{Glass, GlassTheme};
+
+const PADDING: f32 = 6.0;
+const ROW: f32 = 32.0;
+/// Kept free between a long menu and the window.
+const EDGE: f32 = 8.0;
 
 /// A list of actions that opens from a button and closes after a choice.
 #[must_use = "call show"]
@@ -34,6 +39,11 @@ impl<'a> DropdownMenu<'a> {
 
     /// Returns `None` while the menu is closed.
     pub fn show<R>(self, content: impl FnOnce(&mut MenuUi<'_>) -> R) -> Option<InnerResponse<R>> {
+        // The menu opens above or below, wherever there is more room, and scrolls if it's longer.
+        let window = self.trigger.ctx.content_rect();
+        let trigger = self.trigger.interact_rect;
+        let room = (window.bottom() - trigger.bottom()).max(trigger.top() - window.top());
+        let height = (room - 8.0 - 2.0 * PADDING - EDGE).max(2.0 * ROW);
         Popup::menu(self.trigger)
             .align(self.align)
             .gap(8.0)
@@ -42,11 +52,16 @@ impl<'a> DropdownMenu<'a> {
                 let colors = GlassTheme::colors(ui);
                 Glass::new(colors.thick)
                     .radius(18.0)
-                    .inner_margin(6.0)
+                    .inner_margin(PADDING)
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 1.0;
-                        ui.set_min_width(self.min_width - 12.0);
-                        content(&mut MenuUi { ui })
+                        ui.set_min_width(self.min_width - 2.0 * PADDING);
+                        // egui fades to its own window colour, which looks grey on glass.
+                        ui.spacing_mut().scroll.fade.strength = 0.0;
+                        ScrollArea::vertical()
+                            .max_height(height)
+                            .show(ui, |ui| content(&mut MenuUi { ui }))
+                            .inner
                     })
                     .inner
             })
@@ -91,14 +106,20 @@ fn row(ui: &mut Ui, text: &str, checked: Option<bool>, color: Color32) -> Respon
         .painter()
         .layout_no_wrap(text.to_owned(), FontId::proportional(14.0), color);
     let tick = if checked.is_some() { 22.0 } else { 0.0 };
-    let size = vec2(galley.size().x + 24.0 + tick, 32.0);
+    let size = vec2(galley.size().x + 24.0 + tick, ROW);
     let (rect, response) = ui.allocate_at_least(size, Sense::click());
     response.widget_info(|| match checked {
         Some(checked) => WidgetInfo::selected(Role::MenuItemRadio, ui.is_enabled(), checked, text),
         None => WidgetInfo::labeled(Role::MenuItem, ui.is_enabled(), text),
     });
     if response.hovered() || response.has_focus() {
-        ui.painter().rect_filled(rect, 12.0, colors.fill);
+        let press = if response.is_pointer_button_down_on() {
+            1.8
+        } else {
+            1.0
+        };
+        ui.painter()
+            .rect_filled(rect, 12.0, colors.fill.gamma_multiply(press));
     }
     if checked == Some(true) {
         let center = pos2(rect.left() + 18.0, rect.center().y);

@@ -63,7 +63,12 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
             let hover = ui
                 .ctx()
                 .animate_bool(response.id.with("hover"), response.hovered());
-            let outline = Stroke::new(1.0, colors.track.lerp_to_gamma(colors.muted, hover));
+            let press = ui.ctx().animate_bool(
+                response.id.with("press"),
+                response.is_pointer_button_down_on(),
+            );
+            let edge = colors.outline.lerp_to_gamma(colors.text, hover);
+            let outline = Stroke::new(1.0 + 0.5 * hover, edge);
             ui.painter().rect(
                 rect,
                 height / 2.0,
@@ -71,6 +76,8 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
                 outline,
                 StrokeKind::Inside,
             );
+            let pressed = colors.fill.gamma_multiply(press);
+            ui.painter().rect_filled(rect, height / 2.0, pressed);
             if response.has_focus() {
                 ui.painter().rect_stroke(
                     rect,

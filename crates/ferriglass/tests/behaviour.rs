@@ -707,3 +707,196 @@ fn sidebar_lists_do_not_fade_to_grey() {
     };
     assert_eq!(ends(1), ends(60));
 }
+
+const SMALL: egui::Vec2 = vec2(300.0, 300.0);
+
+#[test]
+fn long_menus_scroll_inside_the_window() {
+    let picked = Cell::new(None);
+    let mut harness = Harness::builder().with_size(SMALL).build_ui(|ui| {
+        let trigger = ui.add(Button::new("File"));
+        DropdownMenu::new(&trigger).show(|menu| {
+            for i in 0..30 {
+                if menu.item(format!("Item {i}")).clicked() {
+                    picked.set(Some(i));
+                }
+            }
+        });
+    });
+    harness.get_by_label("File").click();
+    harness.run();
+    harness.get_by_label("Item 29").scroll_to_me();
+    harness.run();
+    let last = harness.get_by_label("Item 29").rect();
+    assert!(last.bottom() <= SMALL.y, "the last item is at {last}");
+    harness.get_by_label("Item 29").click();
+    harness.run();
+    assert_eq!(picked.get(), Some(29));
+}
+
+#[test]
+fn tall_modals_scroll_inside_the_window() {
+    for sheet in [false, true] {
+        let mut harness = Harness::builder().with_size(SMALL).build_ui_state(
+            |ui, open| {
+                let content = |ui: &mut egui::Ui| {
+                    for i in 0..20 {
+                        ui.label(format!("Line {i}"));
+                    }
+                    if ui.add(Button::new("Done")).clicked() {
+                        ui.close();
+                    }
+                };
+                if sheet {
+                    Sheet::new(open, "Terms")
+                        .width(240.0)
+                        .show(ui.ctx(), content);
+                } else {
+                    Dialog::new(open, "Terms")
+                        .width(200.0)
+                        .show(ui.ctx(), content);
+                }
+            },
+            true,
+        );
+        harness.run();
+        let title = harness
+            .get_by_role_and_label(egui::Role::Label, "Terms")
+            .rect();
+        harness.get_by_label("Done").scroll_to_me();
+        harness.run();
+        let done = harness.get_by_label("Done").rect();
+        assert!(
+            done.bottom() <= SMALL.y,
+            "sheet {sheet}: the button is at {done}"
+        );
+        assert_eq!(
+            harness
+                .get_by_role_and_label(egui::Role::Label, "Terms")
+                .rect(),
+            title
+        );
+        harness.get_by_label("Done").click();
+        harness.run();
+        assert!(!*harness.state());
+    }
+}
+
+#[test]
+fn a_dialog_can_ignore_clicks_outside() {
+    for dismissible in [true, false] {
+        let mut harness = Harness::builder().with_size([600.0, 400.0]).build_ui_state(
+            |ui, open| {
+                Dialog::new(open, "Edit")
+                    .dismissible(dismissible)
+                    .show(ui.ctx(), |ui| ui.label("Half-typed"));
+            },
+            true,
+        );
+        harness.run();
+        let outside = pos2(20.0, 20.0);
+        harness.drag_at(outside);
+        harness.drop_at(outside);
+        harness.run();
+        assert_eq!(*harness.state(), !dismissible);
+        harness.key_press(Key::Escape);
+        harness.run();
+        assert!(!*harness.state());
+    }
+}
+
+#[test]
+fn checkbox_labels_wrap() {
+    let text = "Send me an email whenever somebody replies to one of my comments";
+    let mut harness = Harness::builder().with_size([200.0, 200.0]).build_ui(|ui| {
+        ui.add(Checkbox::new(&mut true, text));
+    });
+    harness.run();
+    let rect = harness.get_by_label(text).rect();
+    assert!(rect.right() <= 200.0 && rect.height() > 40.0, "{rect}");
+}
+
+#[test]
+fn tabs_are_one_stop_and_follow_the_arrow_keys() {
+    let mut harness = Harness::new_ui_state(
+        |ui, tab| {
+            Tabs::new(tab)
+                .tab(0, "Day")
+                .tab(1, "Week")
+                .tab(2, "Month")
+                .show(ui);
+            ui.add(Button::new("After"));
+        },
+        0,
+    );
+    harness.key_press(Key::Tab);
+    harness.run();
+    for expected in [1, 2, 2] {
+        harness.key_press(Key::ArrowRight);
+        harness.run();
+        assert_eq!(*harness.state(), expected);
+    }
+    harness.key_press(Key::ArrowLeft);
+    harness.run();
+    assert_eq!(*harness.state(), 1);
+    assert!(harness.get_by_label("Week").is_focused());
+    harness.key_press(Key::Tab);
+    harness.run();
+    assert!(harness.get_by_label("After").is_focused());
+}
+
+/// Pixels that change between two pictures.
+fn difference(a: &[u8], b: &[u8]) -> usize {
+    let pixels = |image| <[u8]>::chunks_exact(image, 4);
+    pixels(a).zip(pixels(b)).filter(|(a, b)| a != b).count()
+}
+
+#[test]
+fn controls_react_to_the_pointer() {
+    type Show = fn(&mut egui::Ui);
+    let controls: [(&str, Show); 9] = [
+        ("Button", |ui| drop(ui.add(Button::new("Button")))),
+        ("Checkbox", |ui| {
+            drop(ui.add(Checkbox::new(&mut false, "Checkbox")));
+        }),
+        ("Input", |ui| {
+            drop(ui.add(Input::new(&mut String::new(), "Input")));
+        }),
+        ("Textarea", |ui| {
+            drop(ui.add(Textarea::new(&mut String::new(), "Textarea")));
+        }),
+        ("Select", |ui| {
+            Select::new(&mut 0, "Select").option(0, "Pear").show(ui);
+        }),
+        ("Slider", |ui| {
+            drop(ui.add(Slider::new(&mut 0.5, 0.0..=1.0, "Slider")));
+        }),
+        ("Switch", |ui| {
+            drop(ui.add(Switch::new(&mut false, "Switch")));
+        }),
+        ("Week", |ui| {
+            Tabs::new(&mut 0).tab(0, "Day").tab(1, "Week").show(ui);
+        }),
+        ("Row", |ui| {
+            Sidebar::new(&mut true).show(ui, |bar| bar.item(SidebarItem::new("Row")));
+        }),
+    ];
+    for (label, show) in controls {
+        let mut harness: Harness<'_> = common::builder([400.0, 140.0], Theme::Light).build_ui(show);
+        harness.set_render_cursor(false);
+        harness.run_steps(4);
+        let point = harness.get_by_label(label).rect().center();
+        let resting = harness.render().unwrap();
+        harness.hover_at(point);
+        harness.run_steps(20);
+        let hovered = harness.render().unwrap();
+        harness.drag_at(point);
+        // Not longer, because egui stops counting it as a click after 0.8 seconds.
+        harness.run_steps(3);
+        let pressed = harness.render().unwrap();
+        let hover = difference(&resting, &hovered);
+        let press = difference(&hovered, &pressed).min(difference(&resting, &pressed));
+        assert!(hover > 50, "{label}: hovering changes {hover} pixels");
+        assert!(press > 50, "{label}: pressing changes {press} pixels");
+    }
+}

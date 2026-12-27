@@ -110,3 +110,23 @@ fn text_is_readable_on_glass() {
     }
     assert!(failed.is_empty(), "\n{}", failed.join("\n"));
 }
+
+#[test]
+fn control_edges_are_visible() {
+    let theme = GlassTheme::default();
+    let mut failed = Vec::new();
+    for mode in [Theme::Light, Theme::Dark] {
+        let p = theme.palette(mode == Theme::Dark);
+        let page = p.page.to_opaque();
+        // What `surface` looks like on a plain page.
+        let [r, g, b, a] = p.surface.tint.to_srgba_unmultiplied();
+        let card = page.blend(Color32::from_rgba_unmultiplied(r, g, b, a));
+        for (name, behind) in [("page", page), ("card", card)] {
+            let ratio = contrast(behind.blend(p.outline), behind);
+            if ratio < 3.0 {
+                failed.push(format!("{mode:?}: an outline is {ratio:.1} on the {name}"));
+            }
+        }
+    }
+    assert!(failed.is_empty(), "\n{}", failed.join("\n"));
+}

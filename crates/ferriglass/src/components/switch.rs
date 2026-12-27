@@ -42,9 +42,16 @@ impl Widget for Switch<'_> {
             );
             let radius = rect.height() / 2.0;
             let track = colors.track.lerp_to_gamma(colors.accent, t);
-            ui.painter().rect_filled(rect, radius, track);
+            let hover = ui
+                .ctx()
+                .animate_bool(response.id.with("hover"), response.hovered());
+            // Without an edge, a switch that is off is easy to miss.
+            let edge = colors.outline.lerp_to_gamma(colors.text, hover);
+            let outline = Stroke::new(1.0, edge.lerp_to_gamma(track, t));
+            ui.painter()
+                .rect(rect, radius, track, outline, StrokeKind::Inside);
 
-            let size = vec2(35.0, 25.0) + vec2(5.0, 5.0) * held;
+            let size = vec2(35.0, 25.0) + vec2(5.0, 5.0) * held.max(0.3 * hover);
             let inset = 2.5 + size.x.min(35.0) / 2.0;
             let x = lerp(rect.left() + inset..=rect.right() - inset, t);
             let knob = Rect::from_center_size(pos2(x, rect.center().y), size);
