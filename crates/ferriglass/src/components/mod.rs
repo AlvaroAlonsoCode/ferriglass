@@ -24,6 +24,8 @@ pub mod input;
 pub mod label;
 #[cfg(feature = "list")]
 pub mod list;
+#[cfg(feature = "number_field")]
+pub mod number_field;
 #[cfg(feature = "popover")]
 pub mod popover;
 #[cfg(feature = "search_field")]

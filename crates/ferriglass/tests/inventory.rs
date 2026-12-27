@@ -23,6 +23,7 @@ use ferriglass::components::{
     input::Input,
     label::Label,
     list::{List, ListRow},
+    number_field::NumberField,
     popover::Popover,
     search_field::SearchField,
     select::Select,
@@ -121,6 +122,17 @@ fn example(name: &str, ui: &mut Ui) {
             ui.spacing_mut().item_spacing.y = 12.0;
             ui.add(Input::new(&mut String::new(), "Search").hint("Search"));
             ui.add(Input::new(&mut "ferris".to_owned(), "Name"));
+        }),
+        "number_field" => centered(ui, [204.0, 30.0], |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 12.0;
+                ui.add(
+                    NumberField::new(&mut 29.97, 1.0..=60.0, "Rate")
+                        .suffix(" fps")
+                        .decimals(2),
+                );
+                ui.add(NumberField::new(&mut 640, 1..=1920, "Width").suffix(" px"));
+            });
         }),
         "popover" => centered(ui, [140.0, 130.0], |ui| {
             let trigger = ui.add(Button::new("Options"));
@@ -267,7 +279,8 @@ fn example(name: &str, ui: &mut Ui) {
                 bar.group("Library", |bar| {
                     bar.item(SidebarItem::new("Home").icon("🏠").selected(true));
                     bar.item(SidebarItem::new("Search").icon("🔍"));
-                    bar.item(SidebarItem::new("Inbox").icon("✉").badge("12"));
+                    let inbox = SidebarItem::new("Inbox").icon("✉").badge("12");
+                    bar.item(inbox.help("2 new today"));
                 });
             });
             let rect = ui.available_rect_before_wrap();

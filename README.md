@@ -59,8 +59,8 @@ If you turn on multisampling or a depth buffer, use `install_with` with the same
 </picture>
 
 App shell, Avatar, Badge, Button, Card, Checkbox, Dialog, Dropdown menu, Expanding button, Input,
-Label, List, Popover, Search field, Select, Separator, Sheet, Sidebar, Skeleton, Slider, Switch, Tabs,
-Textarea, Toolbar and Tooltip. Each has a Cargo feature of the same name, all on by default.
+Label, List, Number field, Popover, Search field, Select, Separator, Sheet, Sidebar, Skeleton, Slider,
+Switch, Tabs, Textarea, Toolbar and Tooltip. Each has a Cargo feature of the same name, all on by default.
 
 ### Build your own
 

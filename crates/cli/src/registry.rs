@@ -22,6 +22,7 @@ const SOURCES: &[(&str, &str)] = sources![
     "input",
     "label",
     "list",
+    "number_field",
     "popover",
     "search_field",
     "select",

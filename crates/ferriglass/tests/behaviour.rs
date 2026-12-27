@@ -3,7 +3,10 @@ mod common;
 use std::cell::{Cell, RefCell};
 
 use egui::{Color32, Key, Rect, Theme, pos2, vec2};
-use egui_kittest::{Harness, HarnessBuilder, kittest::Queryable as _};
+use egui_kittest::{
+    Harness, HarnessBuilder,
+    kittest::{NodeT as _, Queryable as _},
+};
 use ferriglass::{
     Glass, GlassContainer, GlassTheme,
     components::{
@@ -17,6 +20,7 @@ use ferriglass::{
         input::Input,
         label::Label,
         list::{List, ListRow},
+        number_field::NumberField,
         popover::Popover,
         search_field::SearchField,
         select::Select,
@@ -465,6 +469,60 @@ fn sidebar_navigates_and_collapses_to_icons() {
     harness.get_by_label("Photos").click();
     harness.run();
     assert_eq!(harness.state().picked, "Photos");
+}
+
+#[test]
+fn sidebar_items_can_have_a_second_line() {
+    let mut harness = Harness::new_ui_state(
+        |ui, (open, heights): &mut (bool, [f32; 2])| {
+            Sidebar::new(open).show(ui, |bar| {
+                let long = "A camera with a name that is far too long for one line";
+                heights[0] = bar.item(SidebarItem::new("Plain")).rect.height();
+                heights[1] = bar.item(SidebarItem::new(long).help("Live")).rect.height();
+            });
+        },
+        (true, [0.0; 2]),
+    );
+    harness.run();
+    let [plain, helped] = harness.state().1;
+    assert!(helped > plain, "{helped} and {plain}");
+    let item = harness.get_by_label_contains("A camera");
+    assert_eq!(item.accesskit_node().description().as_deref(), Some("Live"));
+    // In the strip of icons there is no text left.
+    harness.state_mut().0 = false;
+    harness.run();
+    let [plain, helped] = harness.state().1;
+    assert_eq!(helped, plain);
+}
+
+#[test]
+fn number_field_waits_for_the_whole_number() {
+    let changes = Cell::new(0);
+    let mut harness = Harness::new_ui_state(
+        |ui, value: &mut f64| {
+            let field = NumberField::new(value, 1.0..=60.0, "Rate").suffix(" fps");
+            if ui.add(field.decimals(1)).changed() {
+                changes.set(changes.get() + 1);
+            }
+        },
+        10.0,
+    );
+    harness.run();
+    harness.get_by_label("Rate").click();
+    harness.run();
+    harness.get_by_label("Rate").type_text("25");
+    harness.run();
+    assert_eq!((*harness.state(), changes.get()), (10.0, 0));
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!((*harness.state(), changes.get()), (25.0, 1));
+
+    harness.get_by_label("Rate").click();
+    harness.run();
+    harness.get_by_label("Rate").type_text("999");
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(*harness.state(), 60.0);
 }
 
 #[test]
