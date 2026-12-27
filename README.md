@@ -4,7 +4,8 @@
 
 Liquid glass components for [egui](https://github.com/emilk/egui). The glass works like a lens:
 its rim refracts whatever is really beneath it (text, images, other widgets, even other glass), with a
-slight colour fringe and light along the edge. Shapes that come close flow into each other like drops.
+slight colour fringe and light along the edge. Behind text it also blurs the page and evens out its
+brightness. Shapes that come close flow into each other like drops.
 
 The style follows [Apple's guidelines](https://developer.apple.com/design/human-interface-guidelines/materials):
 glass for controls and overlays, calmer surfaces for content, and text that stays readable on any
@@ -73,9 +74,9 @@ of the theme come with these materials:
 
 | Material | Effect | For |
 |---|---|---|
-| `glass.control` | refracts, and softens the page a little | buttons and bars |
-| `glass.panel` | refracts over a wider rim, and softens more so that text on it is easy to read | sidebars, menus, dialogs |
-| `glass.clear` | refracts, and is almost fully transparent | controls over pictures |
+| `glass.control` | Apple's regular glass: refracts, blurs a little and adjusts the brightness | buttons and bars |
+| `glass.panel` | the same with a wider rim and more blur, for surfaces with more text | sidebars, menus, dialogs |
+| `glass.clear` | Apple's clear glass: refracts, with hardly any blur | controls over photos and video |
 | `material.surface` | frosted: blurs without refracting | cards and other content |
 | `material.edge` | the same, without an edge or a shadow | a page that scrolls under a bar |
 
