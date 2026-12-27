@@ -36,3 +36,11 @@
   - Empty fields, checkboxes and switches have an edge with a contrast of at least 3:1.
   - Add `dismissible(false)` to dialogs and sheets, which ignores clicks outside.
   - Breaking: `Palette` has a new `outline` colour.
+- Share what components have in common:
+  - Add `GlassTheme::text`, a type scale that every component follows. Buttons, tabs and fields used
+    egui's text styles before, so their text is slightly larger.
+  - Add `ferriglass::parts` with the focus ring, the field, the knob and the modal panel.
+  - Breaking: `GlassTheme::radius` is now a set of radii: `modal`, `panel`, `card`, `menu`, `field` and
+    `small`.
+  - Breaking: in `Palette`, `regular`, `thick` and `clear` are now `glass.control`, `glass.panel` and
+    `glass.clear`, and `surface` and `edge` are `material.surface` and `material.edge`.

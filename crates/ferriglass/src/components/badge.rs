@@ -38,25 +38,26 @@ impl Badge {
 impl Widget for Badge {
     fn ui(self, ui: &mut Ui) -> Response {
         let colors = GlassTheme::colors(ui);
+        let font = GlassTheme::get(ui.ctx()).text.caption;
         let (fill, outline, text) = match self.variant {
             BadgeVariant::Neutral => (colors.field, colors.track, colors.text),
             BadgeVariant::Accent => (colors.accent, colors.accent, colors.on_accent),
             BadgeVariant::Destructive => (colors.destructive, colors.destructive, colors.on_accent),
             BadgeVariant::Outline => (Color32::TRANSPARENT, colors.muted, colors.text),
         };
-        let galley = WidgetText::from(egui::RichText::new(&self.text).size(12.0).color(text))
+        let galley = WidgetText::from(egui::RichText::new(&self.text).size(font).color(text))
             .into_galley(
                 ui,
                 Some(TextWrapMode::Extend),
                 f32::INFINITY,
-                egui::TextStyle::Small,
+                egui::FontId::proportional(font),
             );
         let size = vec2((galley.size().x + 18.0).max(22.0), 22.0);
         let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
         response.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), &self.text));
         ui.painter().rect(
             rect,
-            11.0,
+            rect.height() / 2.0,
             fill,
             Stroke::new(1.0, outline),
             StrokeKind::Inside,

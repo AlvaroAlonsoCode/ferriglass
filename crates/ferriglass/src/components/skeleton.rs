@@ -6,14 +6,14 @@ use crate::GlassTheme;
 #[must_use = "add it with ui.add"]
 pub struct Skeleton {
     size: Vec2,
-    radius: f32,
+    radius: Option<f32>,
 }
 
 impl Skeleton {
     pub fn new(size: impl Into<Vec2>) -> Self {
         Self {
             size: size.into(),
-            radius: 8.0,
+            radius: None,
         }
     }
 
@@ -23,7 +23,7 @@ impl Skeleton {
     }
 
     pub fn radius(mut self, radius: f32) -> Self {
-        self.radius = radius;
+        self.radius = Some(radius);
         self
     }
 }
@@ -41,7 +41,10 @@ impl Widget for Skeleton {
                 1.0
             };
             let color = GlassTheme::colors(ui).track.gamma_multiply(pulse);
-            ui.painter().rect_filled(rect, self.radius, color);
+            let radius = self
+                .radius
+                .unwrap_or(GlassTheme::get(ui.ctx()).radius.small);
+            ui.painter().rect_filled(rect, radius, color);
         }
         response
     }

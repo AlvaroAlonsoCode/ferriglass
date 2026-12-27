@@ -3,7 +3,7 @@ use egui::{
     vec2,
 };
 
-use crate::GlassTheme;
+use crate::{GlassTheme, parts::focus_ring};
 
 /// A checkbox with its label. Clicking either one toggles it.
 #[must_use = "add it with ui.add"]
@@ -27,10 +27,12 @@ impl Widget for Checkbox<'_> {
         const GAP: f32 = 10.0;
         const HEIGHT: f32 = 28.0;
         let colors = GlassTheme::colors(ui);
+        let theme = GlassTheme::get(ui.ctx());
+        let radius = theme.radius.small;
         let room = (ui.available_width() - BOX - GAP).max(60.0);
         let galley = ui.painter().layout(
             self.label.clone(),
-            FontId::proportional(14.0),
+            FontId::proportional(theme.text.body),
             colors.text,
             room,
         );
@@ -64,7 +66,7 @@ impl Widget for Checkbox<'_> {
             let edge = colors.outline.lerp_to_gamma(colors.accent, t);
             let outline = Stroke::new(1.0 + 0.5 * hover, edge.lerp_to_gamma(colors.text, hover));
             ui.painter()
-                .rect(square, 7.0, fill, outline, StrokeKind::Inside);
+                .rect(square, radius, fill, outline, StrokeKind::Inside);
             if t > 0.0 {
                 let scale = 0.6 + 0.4 * t;
                 let points = [vec2(-4.5, 0.5), vec2(-1.5, 3.5), vec2(4.5, -3.5)];
@@ -73,12 +75,7 @@ impl Widget for Checkbox<'_> {
                 ui.painter().line(points, stroke);
             }
             if response.has_focus() {
-                ui.painter().rect_stroke(
-                    square,
-                    7.0,
-                    Stroke::new(2.0, colors.accent),
-                    StrokeKind::Outside,
-                );
+                focus_ring(ui, square, radius, StrokeKind::Outside);
             }
             let text = pos2(rect.left() + BOX + GAP, rect.top() + margin);
             ui.painter().galley(text, galley, colors.text);

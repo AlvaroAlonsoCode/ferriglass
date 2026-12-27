@@ -1,8 +1,6 @@
-use egui::{
-    Frame, Id, Margin, Response, Shape, Stroke, StrokeKind, TextEdit, Ui, Widget, epaint::RectShape,
-};
+use egui::{FontId, Frame, Id, Margin, Response, Shape, TextEdit, Ui, Widget};
 
-use crate::GlassTheme;
+use crate::{GlassTheme, parts::field};
 
 /// A text field with several lines. It grows with its content.
 #[must_use = "add it with ui.add"]
@@ -53,9 +51,12 @@ impl<'a> Textarea<'a> {
 impl Widget for Textarea<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
         let colors = GlassTheme::colors(ui);
+        let theme = GlassTheme::get(ui.ctx());
+        let font = FontId::proportional(theme.text.body);
         let background = ui.painter().add(Shape::Noop);
         let mut edit = TextEdit::multiline(self.text)
             .hint_text(self.hint)
+            .font(font)
             .text_color(colors.text)
             .desired_rows(self.rows)
             .desired_width(self.width)
@@ -73,22 +74,7 @@ impl Widget for Textarea<'_> {
         ui.ctx()
             .accesskit_node_builder(response.id, |node| node.set_label(self.label));
 
-        let rect = response.rect;
-        let radius = 18.0;
-        let hover = ui
-            .ctx()
-            .animate_bool(response.id.with("hover"), response.hovered());
-        let outline = Stroke::new(
-            1.0 + 0.5 * hover,
-            colors.outline.lerp_to_gamma(colors.text, hover),
-        );
-        let shape = RectShape::new(rect, radius, colors.field, outline, StrokeKind::Inside);
-        ui.painter().set(background, shape);
-        if response.has_focus() {
-            let stroke = Stroke::new(2.0, colors.accent);
-            ui.painter()
-                .rect_stroke(rect, radius, stroke, StrokeKind::Outside);
-        }
+        field(ui, background, &response, theme.radius.field);
         response
     }
 }

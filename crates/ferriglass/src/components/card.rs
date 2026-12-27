@@ -28,7 +28,7 @@ impl Card {
         self
     }
 
-    /// `Palette::thick` makes it liquid glass, for a panel that floats over the page.
+    /// `GlassMaterials::panel` makes it liquid glass, for a panel that floats over the page.
     pub fn material(mut self, material: Material) -> Self {
         self.material = Some(material);
         self
@@ -43,8 +43,8 @@ impl Card {
     pub fn show<R>(self, ui: &mut Ui, content: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
         let theme = GlassTheme::get(ui.ctx());
         let colors = GlassTheme::colors(ui);
-        Glass::new(self.material.unwrap_or(colors.surface))
-            .radius(theme.radius)
+        Glass::new(self.material.unwrap_or(colors.material.surface))
+            .radius(theme.radius.card)
             .inner_margin(theme.padding)
             .show(ui, |ui| {
                 ui.vertical(|ui| {
@@ -53,7 +53,12 @@ impl Card {
                     }
                     let header = self.title.is_some() || self.description.is_some();
                     if let Some(title) = self.title {
-                        ui.label(RichText::new(title).size(18.0).strong().color(colors.text));
+                        ui.label(
+                            RichText::new(title)
+                                .size(theme.text.headline)
+                                .strong()
+                                .color(colors.text),
+                        );
                     }
                     if let Some(description) = self.description {
                         ui.label(description.color(colors.muted));

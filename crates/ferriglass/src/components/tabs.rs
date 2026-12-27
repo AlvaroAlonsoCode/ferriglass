@@ -1,9 +1,9 @@
 use egui::{
-    Key, Rect, Response, Role, Sense, Stroke, StrokeKind, TextStyle, TextWrapMode, Ui, WidgetInfo,
-    WidgetText, pos2, vec2,
+    FontId, Key, Rect, Response, Role, Sense, StrokeKind, TextWrapMode, Ui, WidgetInfo, WidgetText,
+    pos2, vec2,
 };
 
-use crate::{Glass, GlassTheme};
+use crate::{Glass, GlassTheme, parts::focus_ring};
 
 /// A segmented control with a thumb that slides to the selected tab.
 #[must_use = "call show"]
@@ -28,7 +28,8 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
     /// The response is marked as changed when another tab is picked.
     pub fn show(self, ui: &mut Ui) -> Response {
         let colors = GlassTheme::colors(ui);
-        let height = GlassTheme::get(ui.ctx()).control_height + 8.0;
+        let theme = GlassTheme::get(ui.ctx());
+        let height = theme.control_height + 8.0;
         // A surrounding card sets its own text colour, which would hide the selected tab's.
         let inherited = ui.visuals_mut().override_text_color.take();
         let tabs: Vec<_> = self
@@ -40,7 +41,7 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
                     ui,
                     Some(TextWrapMode::Extend),
                     f32::INFINITY,
-                    TextStyle::Button,
+                    FontId::proportional(theme.text.body),
                 );
                 (value, label, galley)
             })
@@ -60,7 +61,7 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
         if Glass::is_under(ui) {
             ui.painter().rect_filled(rect, height / 2.0, colors.fill);
         } else {
-            Glass::new(colors.regular)
+            Glass::new(colors.glass.control)
                 .radius(height)
                 .paint(ui.painter(), rect);
         }
@@ -129,12 +130,7 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
             ui.painter().galley(position, galley, colors.text);
         }
         if let Some(rect) = focused {
-            ui.painter().rect_stroke(
-                rect,
-                height / 2.0,
-                Stroke::new(2.0, colors.accent),
-                StrokeKind::Inside,
-            );
+            focus_ring(ui, rect, height / 2.0, StrokeKind::Inside);
         }
         response
     }

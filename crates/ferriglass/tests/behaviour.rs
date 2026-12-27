@@ -34,7 +34,10 @@ fn glass_shows_the_content_beneath_it() {
     let mut harness: Harness<'_> = common::builder([200.0, 200.0], Theme::Dark).build_ui(|ui| {
         let all = ui.ctx().content_rect();
         ui.painter().rect_filled(all, 0.0, below.get());
-        let material = GlassTheme::colors(ui).clear.with_tint(Color32::TRANSPARENT);
+        let material = GlassTheme::colors(ui)
+            .glass
+            .clear
+            .with_tint(Color32::TRANSPARENT);
         let rect = Rect::from_min_size(pos2(50.0, 50.0), vec2(100.0, 100.0));
         Glass::new(material).paint(ui.painter(), rect);
         // Painted later, so it must cover the glass and not show up inside it.
@@ -88,7 +91,7 @@ fn glass_outside_the_window_is_harmless() {
     let mut harness: Harness<'_> = common::builder([100.0, 100.0], Theme::Light).build_ui(|ui| {
         for x in [-60.0, 70.0, 400.0] {
             let rect = Rect::from_min_size(pos2(x, -20.0), vec2(80.0, 300.0));
-            Glass::new(GlassTheme::colors(ui).regular).paint(ui.painter(), rect);
+            Glass::new(GlassTheme::colors(ui).glass.control).paint(ui.painter(), rect);
         }
     });
     harness.run_steps(2);
@@ -430,7 +433,10 @@ fn mirrored_glass_reflects_only_what_was_painted_before_it() {
     let mut harness: Harness<'_> = common::builder([300.0, 100.0], Theme::Dark).build_ui(|ui| {
         let picture = Rect::from_min_max(pos2(100.0, 0.0), pos2(300.0, 100.0));
         flag(ui, picture);
-        let material = GlassTheme::colors(ui).clear.with_tint(Color32::TRANSPARENT);
+        let material = GlassTheme::colors(ui)
+            .glass
+            .clear
+            .with_tint(Color32::TRANSPARENT);
         let beside = Rect::from_min_max(pos2(0.0, 0.0), pos2(100.0, 100.0));
         Glass::new(material)
             .radius(0.0)

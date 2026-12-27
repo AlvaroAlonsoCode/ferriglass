@@ -5,7 +5,7 @@ use egui::{
 };
 
 use super::tooltip::tooltip;
-use crate::{Glass, GlassTheme};
+use crate::{Glass, GlassTheme, Radii, parts::focus_ring};
 
 const ROW: f32 = 36.0;
 const PADDING: f32 = 10.0;
@@ -119,7 +119,7 @@ impl<'a> Sidebar<'a> {
         }
 
         let (margin, radius) = match self.variant {
-            SidebarVariant::Floating => (10.0, GlassTheme::get(ui.ctx()).radius),
+            SidebarVariant::Floating => (10.0, GlassTheme::get(ui.ctx()).radius.panel),
             SidebarVariant::Docked => (0.0, 0.0),
         };
         // Offcanvas keeps its layout while it slides; the icon strip really gets narrower.
@@ -156,7 +156,7 @@ impl<'a> Sidebar<'a> {
                 // The panel would clip the shadow.
                 let mut painter = ui.painter().clone();
                 painter.set_clip_rect(ui.ctx().content_rect());
-                Glass::new(colors.thick)
+                Glass::new(colors.glass.panel)
                     .radius(radius)
                     .paint(&painter, rect);
 
@@ -286,6 +286,7 @@ impl SidebarUi<'_> {
         content: impl FnOnce(&mut SidebarUi<'_>) -> R,
     ) -> R {
         let colors = GlassTheme::colors(self.ui);
+        let font = GlassTheme::get(self.ui.ctx()).text.caption;
         // The heading shrinks away, so the icons move up when the sidebar closes.
         let size = vec2(self.ui.available_width(), 26.0 * self.expanded);
         let (rect, _) = self.ui.allocate_exact_size(size, Sense::hover());
@@ -293,7 +294,7 @@ impl SidebarUi<'_> {
             pos2(rect.left() + 10.0, rect.center().y),
             Align2::LEFT_CENTER,
             label.into(),
-            FontId::proportional(12.0),
+            FontId::proportional(font),
             colors.muted.gamma_multiply(self.expanded),
         );
         let result = content(&mut self.reborrow());
@@ -347,7 +348,8 @@ impl SidebarUi<'_> {
         if ui.is_rect_visible(space) {
             let rect = space.with_min_x(space.left() + self.indent * expanded);
             // Follows the curve of the panel around it.
-            let radius = (GlassTheme::get(ui.ctx()).radius - PADDING).max(0.0);
+            let theme = GlassTheme::get(ui.ctx());
+            let radius = Radii::inside(theme.radius.panel, PADDING);
             if selected {
                 ui.painter().rect_filled(rect, radius, colors.fill);
             }
@@ -362,12 +364,7 @@ impl SidebarUi<'_> {
             let fill = colors.fill.gamma_multiply(0.6 * hover + 0.6 * press);
             ui.painter().rect_filled(rect, radius, fill);
             if response.has_focus() {
-                ui.painter().rect_stroke(
-                    rect,
-                    radius,
-                    Stroke::new(2.0, colors.accent),
-                    StrokeKind::Inside,
-                );
+                focus_ring(ui, rect, radius, StrokeKind::Inside);
             }
 
             let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
@@ -379,7 +376,7 @@ impl SidebarUi<'_> {
                 pos2(rect.left() + ROW / 2.0, middle),
                 Align2::CENTER_CENTER,
                 symbol,
-                FontId::proportional(17.0),
+                FontId::proportional(theme.text.headline),
                 if has_icon {
                     colors.accent_text
                 } else {
@@ -394,7 +391,7 @@ impl SidebarUi<'_> {
                 end -= 16.0;
             }
             if let Some(badge) = badge {
-                let font = FontId::proportional(12.0);
+                let font = FontId::proportional(theme.text.caption);
                 let color = fade(if selected { colors.text } else { colors.muted });
                 let anchor = pos2(end, middle);
                 let area = painter.text(anchor, Align2::RIGHT_CENTER, badge, font, color);
@@ -408,7 +405,7 @@ impl SidebarUi<'_> {
                     pos2(start, middle),
                     Align2::LEFT_CENTER,
                     &label,
-                    FontId::proportional(14.0),
+                    FontId::proportional(theme.text.body),
                     fade(colors.text),
                 );
         }
@@ -455,14 +452,12 @@ pub fn sidebar_trigger(ui: &mut Ui, open: &mut bool) -> Response {
     let fill = colors.fill.gamma_multiply(hover);
     ui.painter().rect_filled(rect, ROW / 2.0, fill);
     if response.has_focus() {
-        let stroke = Stroke::new(2.0, colors.accent);
-        ui.painter()
-            .rect_stroke(rect, ROW / 2.0, stroke, StrokeKind::Inside);
+        focus_ring(ui, rect, ROW / 2.0, StrokeKind::Inside);
     }
     let icon = Rect::from_center_size(rect.center(), vec2(18.0, 14.0));
     let stroke = Stroke::new(1.5, colors.text);
     ui.painter()
-        .rect_stroke(icon, 3.5, stroke, StrokeKind::Inside);
+        .rect_stroke(icon, icon.height() / 4.0, stroke, StrokeKind::Inside);
     ui.painter()
         .vline(icon.left() + 6.0, icon.y_range().shrink(1.0), stroke);
     response

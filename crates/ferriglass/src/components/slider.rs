@@ -1,11 +1,13 @@
 use std::ops::RangeInclusive;
 
 use egui::{
-    Color32, Key, Rect, Response, Sense, Shadow, Stroke, StrokeKind, Ui, Widget, WidgetInfo, lerp,
-    pos2, remap_clamp, vec2,
+    Key, Rect, Response, Sense, Stroke, StrokeKind, Ui, Widget, WidgetInfo, pos2, remap_clamp, vec2,
 };
 
-use crate::{Glass, GlassTheme};
+use crate::{
+    GlassTheme,
+    parts::{focus_ring, knob},
+};
 
 /// A slider whose knob magnifies the track while it is dragged.
 #[must_use = "add it with ui.add"]
@@ -70,11 +72,12 @@ impl Widget for Slider<'_> {
         if ui.is_rect_visible(rect) {
             let x = remap_clamp(value, min..=max, ends);
             let track = Rect::from_center_size(rect.center(), vec2(rect.width(), 6.0));
+            let radius = track.height() / 2.0;
             let outline = Stroke::new(1.0, colors.outline);
             ui.painter()
-                .rect(track, 3.0, colors.track, outline, StrokeKind::Inside);
+                .rect(track, radius, colors.track, outline, StrokeKind::Inside);
             let filled = track.with_max_x(x);
-            ui.painter().rect_filled(filled, 3.0, colors.accent);
+            ui.painter().rect_filled(filled, radius, colors.accent);
 
             let held = ui.ctx().animate_bool(
                 response.id.with("held"),
@@ -83,38 +86,17 @@ impl Widget for Slider<'_> {
             let hover = ui
                 .ctx()
                 .animate_bool(response.id.with("hover"), response.hovered());
-            let knob = Rect::from_center_size(
+            let handle = Rect::from_center_size(
                 pos2(x, rect.center().y),
                 vec2(34.0, 22.0) + vec2(8.0, 8.0) * held.max(0.25 * hover),
             );
-            let white = lerp(245.0..=30.0, held) as u8;
-            let mut material = colors
-                .clear
-                .with_tint(Color32::from_rgba_unmultiplied(255, 255, 255, white));
-            material.shadow_blur = 5.0;
-            material.fallback = Color32::WHITE;
-            // Solid at rest; only a knob that is being moved is glass.
-            if held > 0.0 {
-                Glass::new(material)
-                    .radius(knob.height())
-                    .paint(ui.painter(), knob);
-            } else {
-                let shadow = Shadow {
-                    offset: [0, 1],
-                    blur: 5,
-                    spread: 0,
-                    color: Color32::from_black_alpha(60),
-                };
-                ui.painter().add(shadow.as_shape(knob, knob.height() / 2.0));
-                ui.painter()
-                    .rect_filled(knob, knob.height() / 2.0, Color32::WHITE);
-            }
+            knob(ui, handle, held);
 
             if response.has_focus() {
-                ui.painter().rect_stroke(
-                    knob.expand(1.0),
-                    knob.height() / 2.0,
-                    Stroke::new(2.0, colors.accent),
+                focus_ring(
+                    ui,
+                    handle.expand(1.0),
+                    handle.height() / 2.0,
                     StrokeKind::Outside,
                 );
             }

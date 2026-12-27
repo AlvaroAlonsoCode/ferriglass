@@ -1,9 +1,7 @@
-use egui::{
-    FontId, Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, WidgetText, pos2, vec2,
-};
+use egui::{FontId, Response, Role, Sense, Shape, Stroke, Ui, WidgetInfo, WidgetText, pos2, vec2};
 
 use super::dropdown_menu::DropdownMenu;
-use crate::GlassTheme;
+use crate::{GlassTheme, parts::field};
 
 /// A field that picks one value from a list.
 #[must_use = "call show"]
@@ -46,7 +44,8 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
     /// The response is marked as changed when another option is picked.
     pub fn show(self, ui: &mut Ui) -> Response {
         let colors = GlassTheme::colors(ui);
-        let height = GlassTheme::get(ui.ctx()).control_height;
+        let theme = GlassTheme::get(ui.ctx());
+        let height = theme.control_height;
         let (rect, mut response) = ui.allocate_exact_size(vec2(self.width, height), Sense::click());
         let current = self.options.iter().find(|(v, _)| v == self.selected);
         let (text, color) = match current {
@@ -60,38 +59,20 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
         });
 
         if ui.is_rect_visible(rect) {
-            let hover = ui
-                .ctx()
-                .animate_bool(response.id.with("hover"), response.hovered());
             let press = ui.ctx().animate_bool(
                 response.id.with("press"),
                 response.is_pointer_button_down_on(),
             );
-            let edge = colors.outline.lerp_to_gamma(colors.text, hover);
-            let outline = Stroke::new(1.0 + 0.5 * hover, edge);
-            ui.painter().rect(
-                rect,
-                height / 2.0,
-                colors.field,
-                outline,
-                StrokeKind::Inside,
-            );
+            let background = ui.painter().add(Shape::Noop);
+            field(ui, background, &response, height / 2.0);
             let pressed = colors.fill.gamma_multiply(press);
             ui.painter().rect_filled(rect, height / 2.0, pressed);
-            if response.has_focus() {
-                ui.painter().rect_stroke(
-                    rect,
-                    height / 2.0,
-                    Stroke::new(2.0, colors.accent),
-                    StrokeKind::Outside,
-                );
-            }
             let room = rect.width() - 48.0;
             let galley = WidgetText::from(egui::RichText::new(text).color(color)).into_galley(
                 ui,
                 Some(egui::TextWrapMode::Truncate),
                 room,
-                FontId::proportional(14.0),
+                FontId::proportional(theme.text.body),
             );
             let position = pos2(rect.left() + 16.0, rect.center().y - galley.size().y / 2.0);
             ui.painter().galley(position, galley, color);
