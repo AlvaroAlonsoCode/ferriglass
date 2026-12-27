@@ -96,7 +96,8 @@ sample app, which puts them together. Last checked in December 2026.
 | Tabs | flat thumb; equal widths; for closely related views, not app navigation |
 | Sidebar | opaque enough for long lists; accent icons; flat selected row; content visible beneath; two levels at most, then a list of its own; nothing vital at the bottom |
 | Inspector | frosted, not glass; doesn't dim or block the page; its button is last in the toolbar |
-| Dialog, sheet | dimmed page; flat buttons; a way out that isn't the main action; scrolls when it is taller than the window |
+| Dialog, sheet | dimmed page; flat buttons, added with `Dialog::actions` so that Cancel comes first and the main one last; a way out that isn't the main action; scrolls when it is taller than the window |
+| Settings, details | `List`: rows on one frosted surface, with the control at the end |
 | Popover, menu, tooltip | `glass.panel`; close to the trigger; no second background inside; icons for common actions |
 | Card | frosted, not glass; may hold glass buttons |
 | Fields, checkbox | opaque enough to read; a visible edge at rest; a clear focus ring |

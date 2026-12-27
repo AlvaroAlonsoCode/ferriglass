@@ -12,10 +12,12 @@ use ferriglass::{
         card::Card,
         checkbox::Checkbox,
         dialog::Dialog,
-        dropdown_menu::DropdownMenu,
+        dropdown_menu::{DropdownMenu, MenuItem},
         input::Input,
         label::Label,
+        list::{List, ListRow},
         popover::Popover,
+        search_field::SearchField,
         select::Select,
         sheet::Sheet,
         sidebar::{Sidebar, SidebarCollapse, SidebarItem, sidebar_trigger},
@@ -23,7 +25,7 @@ use ferriglass::{
         switch::Switch,
         tabs::Tabs,
         textarea::Textarea,
-        toolbar::Toolbar,
+        toolbar::{Toolbar, ToolbarAction},
         tooltip::tooltip,
     },
 };
@@ -902,4 +904,315 @@ fn controls_react_to_the_pointer() {
         assert!(pressed != hovered, "{label} looks the same when pressed");
         assert!(pressed != resting, "{label} looks at rest when pressed");
     }
+}
+
+struct Ask {
+    open: bool,
+    picked: &'static str,
+    valid: bool,
+}
+
+fn ask(size: egui::Vec2, lines: usize, delete: &'static str) -> Harness<'static, Ask> {
+    let mut harness = Harness::builder().with_size(size).build_ui_state(
+        move |ui, state: &mut Ask| {
+            let mut picked = "";
+            let valid = state.valid;
+            Dialog::new(&mut state.open, "Terms")
+                .width(240.0)
+                .actions(|actions| {
+                    if !delete.is_empty() && actions.destructive(delete) {
+                        picked = "delete";
+                    }
+                    if delete.is_empty() && actions.confirm("Save") {
+                        picked = "save";
+                        if !valid {
+                            actions.keep_open();
+                        }
+                    }
+                    if actions.cancel("Cancel") {
+                        picked = "cancel";
+                    }
+                })
+                .show(ui.ctx(), |ui| {
+                    for i in 0..lines {
+                        ui.label(format!("Line {i}"));
+                    }
+                });
+            if !picked.is_empty() {
+                state.picked = picked;
+            }
+        },
+        Ask {
+            open: true,
+            picked: "",
+            valid: true,
+        },
+    );
+    harness.run();
+    harness
+}
+
+#[test]
+fn dialog_buttons_have_a_fixed_order_and_stay_in_view() {
+    let mut harness = ask(vec2(400.0, 300.0), 40, "");
+    let cancel = harness.get_by_label("Cancel").rect();
+    let save = harness.get_by_label("Save").rect();
+    // Cancel was added last, and still comes first.
+    assert!(cancel.right() < save.left(), "{cancel} {save}");
+    assert_eq!(cancel.top(), save.top());
+    assert_eq!(cancel.width(), save.width());
+    assert!(save.bottom() <= 300.0, "{save}");
+    harness.get_by_label("Cancel").click();
+    harness.run();
+    assert_eq!(harness.state().picked, "cancel");
+    assert!(!harness.state().open);
+}
+
+#[test]
+fn long_dialog_buttons_go_above_each_other() {
+    let harness = ask(vec2(400.0, 300.0), 1, "Delete everything in this folder");
+    let cancel = harness.get_by_label("Cancel").rect();
+    let delete = harness
+        .get_by_label("Delete everything in this folder")
+        .rect();
+    assert!(delete.bottom() < cancel.top(), "{delete} {cancel}");
+    assert_eq!(delete.width(), 240.0);
+}
+
+#[test]
+fn enter_picks_the_main_action_but_never_a_destructive_one() {
+    let mut harness = ask(vec2(400.0, 300.0), 1, "");
+    harness.state_mut().valid = false;
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(harness.state().picked, "save");
+    assert!(harness.state().open, "keep_open was ignored");
+    harness.state_mut().valid = true;
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert!(!harness.state().open);
+
+    let mut harness = ask(vec2(400.0, 300.0), 1, "Delete");
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(harness.state().picked, "");
+    assert!(harness.state().open);
+}
+
+#[test]
+fn enter_works_in_a_dialog_opened_with_the_keyboard() {
+    let mut harness = Harness::builder().with_size([400.0, 300.0]).build_ui_state(
+        |ui, (open, saved): &mut (bool, bool)| {
+            if ui.add(Button::new("Open")).clicked() {
+                *open = true;
+            }
+            Dialog::new(open, "Name")
+                .actions(|actions| *saved |= actions.confirm("Save"))
+                .show(ui.ctx(), |_| ());
+        },
+        (false, false),
+    );
+    harness.run();
+    harness.get_by_label("Open").focus();
+    harness.run();
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(*harness.state(), (true, false));
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(*harness.state(), (false, true));
+}
+
+#[test]
+fn menu_items_can_be_disabled_and_have_icons_and_shortcuts() {
+    let picked = Cell::new("");
+    let mut harness = Harness::builder().with_size([400.0, 300.0]).build_ui(|ui| {
+        let trigger = ui.add(Button::new("Edit"));
+        let keys = egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, Key::C);
+        DropdownMenu::new(&trigger).show(|menu| {
+            if menu
+                .item(MenuItem::new("Copy").icon("📋").shortcut(keys))
+                .clicked()
+            {
+                picked.set("copy");
+            }
+            if menu.item(MenuItem::new("Paste").enabled(false)).clicked() {
+                picked.set("paste");
+            }
+        });
+    });
+    harness.run();
+    let open = |harness: &mut Harness<'_>| {
+        harness.get_by_label("Edit").click();
+        harness.run();
+    };
+    open(&mut harness);
+    // Both names start after the icon, also the one that has none.
+    let texts: Vec<_> = harness
+        .output()
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::Text(text) => Some((text.galley.text().to_owned(), text.pos)),
+            _ => None,
+        })
+        .collect();
+    let left = |name: &str| texts.iter().find(|t| t.0 == name).expect(name).1.x;
+    assert_eq!(left("Copy"), left("Paste"));
+    assert!(texts.iter().any(|t| t.0.ends_with('C') && t.0 != "C"));
+    harness.get_by_label("Paste").click();
+    harness.run();
+    assert_eq!(picked.get(), "");
+    if harness.query_by_label("Copy").is_none() {
+        open(&mut harness);
+    }
+    harness.get_by_label("Copy").click();
+    harness.run();
+    assert_eq!(picked.get(), "copy");
+}
+
+#[test]
+fn sidebar_can_be_resized_within_limits() {
+    let left = Cell::new(0.0);
+    let mut harness = Harness::builder().with_size([700.0, 300.0]).build_ui(|ui| {
+        Sidebar::new(&mut true)
+            .resizable(180.0..=300.0)
+            .show(ui, |bar| bar.item(SidebarItem::new("Photos")));
+        left.set(ui.available_rect_before_wrap().left());
+    });
+    harness.run();
+    let start = left.get();
+    let edge = start - 10.0;
+    let mut drag = |to: f32| {
+        harness.hover_at(pos2(left.get() - 10.0, 150.0));
+        harness.run_steps(2);
+        harness.drag_at(pos2(left.get() - 10.0, 150.0));
+        harness.run_steps(2);
+        harness.hover_at(pos2(to, 150.0));
+        harness.run_steps(3);
+        harness.drop_at(pos2(to, 150.0));
+        harness.run_steps(3);
+        left.get()
+    };
+    assert_eq!(drag(edge + 30.0), start + 30.0);
+    assert_eq!(drag(690.0), start + 60.0);
+    assert_eq!(drag(20.0), start - 60.0);
+}
+
+#[test]
+fn shell_closes_its_sidebar_when_the_window_gets_narrow() {
+    let mut harness = shell([1000.0, 500.0]);
+    harness.run();
+    assert!(harness.state().sidebar);
+    harness.set_size(vec2(500.0, 500.0));
+    harness.run();
+    assert!(!harness.state().sidebar);
+    harness.set_size(vec2(1000.0, 500.0));
+    harness.run();
+    assert!(harness.state().sidebar, "it should come back");
+
+    // Someone who opens it in a narrow window, or closes it in a wide one, keeps that.
+    harness.set_size(vec2(500.0, 500.0));
+    harness.run();
+    harness.state_mut().sidebar = true;
+    harness.run();
+    assert!(harness.state().sidebar);
+    harness.state_mut().sidebar = false;
+    harness.run();
+    harness.set_size(vec2(1000.0, 500.0));
+    harness.run();
+    assert!(!harness.state().sidebar);
+}
+
+#[test]
+fn toolbar_actions_that_do_not_fit_move_into_a_menu() {
+    const NAMES: [&str; 4] = ["Favourite", "Copy", "Print", "Export"];
+    let picked = Cell::new(None);
+    let mut harness = Harness::builder().with_size([700.0, 400.0]).build_ui(|ui| {
+        Toolbar::row(ui, |bar| {
+            bar.title("A rather long title for a page");
+            bar.flexible_space();
+            let actions = NAMES.map(|name| ToolbarAction::new("★", name));
+            if let Some(i) = bar.actions(&actions) {
+                picked.set(Some(NAMES[i]));
+            }
+            bar.main_action("Share");
+        });
+    });
+    harness.run();
+    assert!(harness.query_by_label("More").is_none());
+    let mut before = NAMES.len();
+    for width in [400.0, 330.0, 280.0] {
+        harness.set_size(vec2(width, 400.0));
+        harness.run();
+        let shown = NAMES
+            .iter()
+            .filter(|name| harness.query_by_label(name).is_some())
+            .count();
+        assert!(shown <= before, "{width}: {shown} after {before}");
+        before = shown;
+        let share = harness.get_by_label("Share").rect();
+        assert!(share.right() <= width, "{width}: {share}");
+    }
+    assert!(before < NAMES.len());
+    harness.get_by_label("More").click();
+    harness.run();
+    harness.get_by_label("Export").click();
+    harness.run();
+    assert_eq!(picked.get(), Some("Export"));
+}
+
+#[test]
+fn search_field_can_be_cleared() {
+    let mut harness = Harness::builder().with_size([300.0, 100.0]).build_ui_state(
+        |ui, text| {
+            ui.add(SearchField::new(text).hint("Search mail"));
+        },
+        "crab".to_owned(),
+    );
+    harness.run();
+    harness.get_by_label("Clear").click();
+    harness.run();
+    assert_eq!(harness.state(), "");
+    assert!(harness.query_by_label("Clear").is_none());
+    // The field has the focus, ready for another word.
+    harness.event(egui::Event::Text("reef".into()));
+    harness.run();
+    assert_eq!(harness.state(), "reef");
+    harness.key_press(Key::Escape);
+    harness.run();
+    assert_eq!(harness.state(), "");
+    assert!(harness.get_by_label("Search mail").is_focused());
+}
+
+#[test]
+fn list_rows_hold_controls_and_lead_to_more() {
+    let clicked = Cell::new(false);
+    let mut harness = Harness::builder().with_size([300.0, 400.0]).build_ui_state(
+        |ui, on| {
+            List::new().title("Network").show(ui, |list| {
+                let help = "Turn it off to save battery when you are away from home for long";
+                list.row(ListRow::new("Wi-Fi").help(help), |ui| {
+                    ui.add(Switch::new(on, "Use Wi-Fi"))
+                });
+                clicked.set(
+                    clicked.get() | list.link(ListRow::new("Storage").value("12 GB")).clicked(),
+                );
+            });
+        },
+        false,
+    );
+    harness.run();
+    let row = harness.get_by_label("Wi-Fi").rect();
+    let switch = harness.get_by_label("Use Wi-Fi").rect();
+    assert!(row.contains_rect(switch), "{row} {switch}");
+    assert!((row.center().y - switch.center().y).abs() < 1.0);
+    // The help text goes over several lines instead of under the switch.
+    assert!(row.height() > 60.0, "{row}");
+    harness.get_by_label("Use Wi-Fi").click();
+    harness.run();
+    assert!(*harness.state());
+    harness.get_by_label("Storage").click();
+    harness.run();
+    assert!(clicked.get());
 }

@@ -13,6 +13,9 @@ beneath the sidebar and inspector, grouped toolbars, and the blur where a page s
 Phase 1 is done too: findings 1 to 8 are fixed, and each one except 8, which is documentation, has a
 test. So is phase 2, findings 9 and 17 to 20; [record 7](adr/0007-shared-parts.md) has the reasons.
 
+Phase 3 covers findings 10, 11 and 13 to 15. Two parts of them are left out: submenus in a dropdown menu,
+and a limit to how deep the sidebar nests.
+
 ## What the review found
 
 ### Broken
@@ -95,7 +98,7 @@ Findings 9 and 17 to 20. **Breaking**, so do it once and before there are more u
 Done when no component contains a font size, a radius or a focus ring of its own, and a test looks for
 them.
 
-### 3. Match Apple's components
+### 3. Match Apple's components (done)
 
 Findings 10, 11 and 13 to 15. New API; existing calls keep working.
 

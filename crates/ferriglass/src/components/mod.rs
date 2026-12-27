@@ -20,8 +20,12 @@ pub mod dropdown_menu;
 pub mod input;
 #[cfg(feature = "label")]
 pub mod label;
+#[cfg(feature = "list")]
+pub mod list;
 #[cfg(feature = "popover")]
 pub mod popover;
+#[cfg(feature = "search_field")]
+pub mod search_field;
 #[cfg(feature = "select")]
 pub mod select;
 #[cfg(feature = "separator")]

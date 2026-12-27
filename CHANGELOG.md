@@ -44,3 +44,14 @@
     `small`.
   - Breaking: in `Palette`, `regular`, `thick` and `clear` are now `glass.control`, `glass.panel` and
     `glass.clear`, and `surface` and `edge` are `material.surface` and `material.edge`.
+- Come closer to Apple's own components:
+  - Add `list`, grouped rows for settings, and `search_field`.
+  - `Dialog::actions` adds buttons in a fixed order that stay in view. Enter picks the main one.
+  - Menu items can have an icon, show a shortcut, and be disabled. See `MenuItem`.
+  - The sidebar can be resized, icons can have their own colour, and in a narrow `AppShell` it closes on
+    its own.
+  - `ToolbarRow::actions` moves the buttons that don't fit into a menu, and `main_action` is for the one
+    in the accent colour.
+  - Add `Button::min_size` and `ModalPanel::footer`.
+  - Breaking: `MenuUi::item` takes a `MenuItem` or a string, and `ModalPanel` has a lifetime.
+  - Copying `dialog` or `toolbar` into an app now brings `button` along.

@@ -1,5 +1,5 @@
 use egui::{
-    Color32, FontId, Response, Role, Sense, StrokeKind, TextWrapMode, Ui, Widget, WidgetInfo,
+    Color32, FontId, Response, Role, Sense, StrokeKind, TextWrapMode, Ui, Vec2, Widget, WidgetInfo,
     WidgetText, vec2,
 };
 
@@ -32,6 +32,7 @@ pub struct Button {
     label: Option<String>,
     variant: ButtonVariant,
     size: ButtonSize,
+    min_size: Vec2,
 }
 
 impl Button {
@@ -41,6 +42,7 @@ impl Button {
             label: None,
             variant: ButtonVariant::default(),
             size: ButtonSize::default(),
+            min_size: Vec2::ZERO,
         }
     }
 
@@ -74,6 +76,12 @@ impl Button {
         self.size = size;
         self
     }
+
+    /// For buttons that have to line up with something.
+    pub fn min_size(mut self, min_size: impl Into<Vec2>) -> Self {
+        self.min_size = min_size.into();
+        self
+    }
 }
 
 impl Widget for Button {
@@ -86,6 +94,7 @@ impl Widget for Button {
             ButtonSize::Medium => (base, 18.0),
             ButtonSize::Large => (base * 1.25, 24.0),
         };
+        let height = height.max(self.min_size.y);
         let round = self.label.is_some();
         let font = if round {
             theme.text.headline
@@ -107,7 +116,10 @@ impl Widget for Button {
         } else {
             (galley.size().x + 2.0 * padding).max(height)
         };
-        let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
+        let natural = vec2(width, height);
+        let size = natural.max(self.min_size);
+        let (rect, mut response) = ui.allocate_exact_size(size, Sense::click());
+        response.set_intrinsic_size(natural);
         response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), &label));
 
         if ui.is_rect_visible(rect) {

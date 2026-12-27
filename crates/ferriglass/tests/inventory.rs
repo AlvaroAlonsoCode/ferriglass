@@ -6,8 +6,8 @@ mod common;
 use std::{fs, path::Path};
 
 use egui::{
-    Align2, Color32, ColorImage, CornerRadius, FontId, Popup, Rect, TextureOptions, Theme, Ui,
-    UiBuilder, Vec2, pos2, vec2,
+    Align2, Color32, ColorImage, CornerRadius, FontId, Key, KeyboardShortcut, Modifiers, Popup,
+    Rect, TextureOptions, Theme, Ui, UiBuilder, Vec2, pos2, vec2,
 };
 use egui_kittest::{Harness, SnapshotOptions, SnapshotResults, kittest::Queryable as _};
 use ferriglass::components::{
@@ -18,10 +18,12 @@ use ferriglass::components::{
     card::Card,
     checkbox::Checkbox,
     dialog::Dialog,
-    dropdown_menu::DropdownMenu,
+    dropdown_menu::{DropdownMenu, MenuItem},
     input::Input,
     label::Label,
+    list::{List, ListRow},
     popover::Popover,
+    search_field::SearchField,
     select::Select,
     separator::Separator,
     sheet::Sheet,
@@ -31,7 +33,7 @@ use ferriglass::components::{
     switch::Switch,
     tabs::Tabs,
     textarea::Textarea,
-    toolbar::Toolbar,
+    toolbar::{Toolbar, ToolbarAction},
     tooltip::tooltip,
 };
 
@@ -108,12 +110,11 @@ fn example(name: &str, ui: &mut Ui) {
             Dialog::new(&mut true, "Delete this photo?")
                 .description("You can't undo this.")
                 .width(270.0)
-                .show(ui.ctx(), |ui| {
-                    ui.horizontal(|ui| {
-                        ui.add(Button::new("Cancel"));
-                        ui.add(Button::new("Delete").destructive());
-                    });
-                });
+                .actions(|actions| {
+                    actions.cancel("Cancel");
+                    actions.destructive("Delete");
+                })
+                .show(ui.ctx(), |_| ());
         }
         "input" => centered(ui, [220.0, 84.0], |ui| {
             ui.spacing_mut().item_spacing.y = 12.0;
@@ -145,12 +146,37 @@ fn example(name: &str, ui: &mut Ui) {
                 .tab(2, "Month")
                 .show(ui);
         }),
-        "toolbar" => centered(ui, [214.0, 44.0], |ui| {
+        "toolbar" => centered(ui, [340.0, 112.0], |ui| {
+            ui.spacing_mut().item_spacing.y = 24.0;
             Toolbar::new().show(ui, |ui| {
                 ui.add(Button::new("Undo").ghost());
                 ui.add(Button::new("Redo").ghost());
                 ui.add(Button::new("Share").ghost());
             });
+            Toolbar::row(ui, |bar| {
+                bar.title("Photos");
+                bar.flexible_space();
+                bar.actions(&[
+                    ToolbarAction::new("★", "Favourite"),
+                    ToolbarAction::new("📋", "Copy"),
+                    ToolbarAction::new("📷", "Add a photo"),
+                    ToolbarAction::new("🗑", "Delete"),
+                ]);
+                bar.main_action("Share");
+            });
+        }),
+        "list" => centered(ui, [280.0, 154.0], |ui| {
+            List::new().title("Network").show(ui, |list| {
+                let wifi = ListRow::new("Wi-Fi").icon("📶");
+                list.row(wifi, |ui| ui.add(Switch::new(&mut true, "Wi-Fi")));
+                list.link(ListRow::new("Storage").icon("💾").value("12 GB"));
+                list.text(ListRow::new("Version").icon("ℹ").value("0.1"));
+            });
+        }),
+        "search_field" => centered(ui, [220.0, 84.0], |ui| {
+            ui.spacing_mut().item_spacing.y = 12.0;
+            ui.add(SearchField::new(&mut String::new()).hint("Search mail"));
+            ui.add(SearchField::new(&mut "ferris".to_owned()).hint("Search people"));
         }),
         "tooltip" => centered(ui, [80.0, 76.0], |ui| {
             tooltip(&ui.add(Button::new("Share")), "Send a link");
@@ -175,14 +201,15 @@ fn example(name: &str, ui: &mut Ui) {
             ui.add(Checkbox::new(&mut true, "Remember me"));
             ui.add(Checkbox::new(&mut false, "Send updates"));
         }),
-        "dropdown_menu" => centered(ui, [160.0, 156.0], |ui| {
+        "dropdown_menu" => centered(ui, [190.0, 176.0], |ui| {
             let trigger = ui.add(Button::new("File"));
             Popup::open_id(ui.ctx(), Popup::default_response_id(&trigger));
             DropdownMenu::new(&trigger).show(|menu| {
-                menu.item("Rename");
-                menu.item("Duplicate");
+                let copy = KeyboardShortcut::new(Modifiers::CTRL, Key::C);
+                menu.item(MenuItem::new("Copy").icon("📋").shortcut(copy));
+                menu.item(MenuItem::new("Paste").enabled(false));
                 menu.separator();
-                menu.destructive("Delete");
+                menu.item(MenuItem::new("Delete").icon("🗑").destructive());
             });
         }),
         "label" => centered(ui, [220.0, 84.0], |ui| {

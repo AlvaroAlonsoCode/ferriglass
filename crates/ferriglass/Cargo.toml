@@ -21,7 +21,9 @@ all = [
     "dropdown_menu",
     "input",
     "label",
+    "list",
     "popover",
+    "search_field",
     "select",
     "separator",
     "sheet",
@@ -40,11 +42,13 @@ badge = []
 button = []
 card = []
 checkbox = []
-dialog = []
+dialog = ["button"]
 dropdown_menu = []
 input = []
 label = []
+list = []
 popover = []
+search_field = []
 select = ["dropdown_menu"]
 separator = []
 sheet = []
@@ -54,7 +58,7 @@ slider = []
 switch = []
 tabs = []
 textarea = []
-toolbar = []
+toolbar = ["button", "dropdown_menu", "tooltip"]
 tooltip = []
 
 [dependencies]

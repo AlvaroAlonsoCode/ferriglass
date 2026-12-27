@@ -65,6 +65,9 @@ Coloured glass for the main action: `colors.glass.control.accented(colors.accent
 Glass painted by hand with a `Ui` on top: give the builder `.ui_stack_info(Glass::stack_info())`, or
 the controls inside won't know. `sidebar.rs` does this.
 
+Buttons in a bar that may not fit: `ToolbarRow::actions`, which moves the last ones into a menu, and
+`main_action` for the one that always stays.
+
 An app window: `AppShell`, with `sidebar`, `inspector` and `toolbar` first and `page` last. Inside the
 page, `hero`, `section` and `shelf` take care of what the panels cover; `safe_area` tells you where
 that is for anything else.
@@ -96,7 +99,8 @@ seconds keeps moving for people who turned animations off.
 - A shadow is cut off by the clip rectangle of a panel. Clone the painter and call `set_clip_rect`;
   `with_clip_rect` only makes it smaller.
 - An `Area` starts 600 pt wide. Set `default_width`.
-- The bundled fonts have no emoji without the `monochrome_emoji_fonts` feature.
+- The bundled fonts have no emoji without the `monochrome_emoji_fonts` feature, and not all of them with
+  it. A character that is missing panics in the snapshot tests, so run those after adding an icon.
 - A press counts as a click for 0.8 seconds. A test that waits longer sees the control at rest.
 - A background that senses only drags starts one at once, and the controls on it lose their hover and
   pressed states. Sense `CLICK | DRAG`.

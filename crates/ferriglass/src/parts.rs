@@ -59,9 +59,11 @@ pub fn knob(ui: &Ui, rect: Rect, held: f32) {
     }
 }
 
+type Footer<'a> = Box<dyn FnOnce(&mut Ui) + 'a>;
+
 /// A glass panel over a dimmed page, with a title that stays in view while the content scrolls.
 #[must_use = "call show"]
-pub struct ModalPanel {
+pub struct ModalPanel<'a> {
     id: Id,
     title: String,
     area: Area,
@@ -70,9 +72,10 @@ pub struct ModalPanel {
     tall: bool,
     dismissible: bool,
     shown: f32,
+    footer: Option<Footer<'a>>,
 }
 
-impl ModalPanel {
+impl<'a> ModalPanel<'a> {
     /// Kept free between the panel and the window.
     pub const MARGIN: f32 = 12.0;
 
@@ -86,6 +89,7 @@ impl ModalPanel {
             tall: false,
             dismissible: true,
             shown: 1.0,
+            footer: None,
         }
     }
 
@@ -123,6 +127,12 @@ impl ModalPanel {
         self
     }
 
+    /// Stays in view beneath the content, for buttons.
+    pub fn footer(mut self, footer: impl FnOnce(&mut Ui) + 'a) -> Self {
+        self.footer = Some(Box::new(footer));
+        self
+    }
+
     /// Space between the edge of the panel and its content.
     pub fn padding(theme: &GlassTheme) -> f32 {
         theme.padding * 1.2
@@ -157,13 +167,28 @@ impl ModalPanel {
                         ui.add_space(14.0);
                         // egui fades to its own window colour, which looks grey on glass.
                         ui.spacing_mut().scroll.fade.strength = 0.0;
-                        let scroll = if self.tall {
-                            ScrollArea::vertical().auto_shrink(false)
-                        } else {
-                            let left = height - ui.min_rect().height();
-                            ScrollArea::vertical().max_height(left.max(MIN_CONTENT))
-                        };
-                        scroll.show(ui, content).inner
+                        // The footer comes later, so its height is from the last pass.
+                        let footer_id = self.id.with("footer");
+                        let below = ui.data(|d| d.get_temp::<f32>(footer_id)).unwrap_or(0.0);
+                        let left = height - (ui.cursor().top() - ui.min_rect().top()) - below;
+                        let output = ScrollArea::vertical()
+                            .auto_shrink([!self.tall; 2])
+                            .max_height(left.max(MIN_CONTENT))
+                            .show(ui, content);
+                        let top = ui.min_rect().bottom();
+                        if let Some(footer) = self.footer {
+                            // A plain question has no content to keep apart.
+                            if output.content_size.y > 0.0 {
+                                ui.add_space(14.0);
+                            }
+                            footer(ui);
+                        }
+                        let taken = ui.min_rect().bottom() - top;
+                        if (taken - below).abs() > 0.5 {
+                            ui.data_mut(|d| d.insert_temp(footer_id, taken));
+                            ui.ctx().request_discard("footer of a modal changed size");
+                        }
+                        output.inner
                     })
                     .inner
             });

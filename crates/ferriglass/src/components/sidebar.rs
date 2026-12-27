@@ -1,7 +1,9 @@
+use std::ops::RangeInclusive;
+
 use egui::{
-    Align2, Color32, FontId, Frame, Id, InnerResponse, Key, KeyboardShortcut, Modifiers, Panel,
-    Rect, Response, Role, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, WidgetInfo, lerp,
-    pos2, vec2,
+    Align2, Color32, CursorIcon, FontId, Frame, Id, InnerResponse, Key, KeyboardShortcut,
+    Modifiers, Panel, Rect, Response, Role, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder,
+    WidgetInfo, lerp, pos2, vec2,
 };
 
 use super::tooltip::tooltip;
@@ -9,6 +11,8 @@ use crate::{Glass, GlassTheme, Radii, parts::focus_ring};
 
 const ROW: f32 = 36.0;
 const PADDING: f32 = 10.0;
+/// Around a floating sidebar.
+const MARGIN: f32 = 10.0;
 const ICON_WIDTH: f32 = ROW + 2.0 * PADDING;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -49,6 +53,8 @@ pub struct Sidebar<'a> {
     variant: SidebarVariant,
     collapse: SidebarCollapse,
     width: f32,
+    resizable: Option<RangeInclusive<f32>>,
+    min_page: Option<f32>,
     shortcut: Option<KeyboardShortcut>,
 }
 
@@ -61,6 +67,8 @@ impl<'a> Sidebar<'a> {
             variant: SidebarVariant::default(),
             collapse: SidebarCollapse::default(),
             width: 240.0,
+            resizable: None,
+            min_page: None,
             shortcut: Some(KeyboardShortcut::new(Modifiers::COMMAND, Key::B)),
         }
     }
@@ -91,6 +99,20 @@ impl<'a> Sidebar<'a> {
         self
     }
 
+    /// Lets people drag the edge to a width in this range, which is kept between runs if the app
+    /// saves egui's memory. A double click goes back to [`Self::width`].
+    pub fn resizable(mut self, range: RangeInclusive<f32>) -> Self {
+        self.resizable = Some(range);
+        self
+    }
+
+    /// Close on its own when a narrower window would leave the page less than this, and open again
+    /// when there is room. People can still open it in between.
+    pub fn min_page_width(mut self, width: f32) -> Self {
+        self.min_page = Some(width);
+        self
+    }
+
     /// Toggles the sidebar. Cmd+B or Ctrl+B by default.
     pub fn shortcut(mut self, shortcut: Option<KeyboardShortcut>) -> Self {
         self.shortcut = shortcut;
@@ -99,7 +121,7 @@ impl<'a> Sidebar<'a> {
 
     /// Returns `None` while the sidebar is completely hidden.
     pub fn show<R>(
-        self,
+        mut self,
         ui: &mut Ui,
         content: impl FnOnce(&mut SidebarUi<'_>) -> R,
     ) -> Option<InnerResponse<R>> {
@@ -110,6 +132,20 @@ impl<'a> Sidebar<'a> {
         {
             *self.open = !*self.open;
         }
+        let usual = self.width;
+        let width_id = self.id.with("width");
+        if let Some(range) = &self.resizable {
+            let saved = ui.data_mut(|d| d.get_persisted(width_id));
+            self.width = saved.unwrap_or(usual).clamp(*range.start(), *range.end());
+        }
+        let around = match self.variant {
+            SidebarVariant::Floating => 2.0 * MARGIN,
+            SidebarVariant::Docked => 0.0,
+        };
+        if !fixed && let Some(page) = self.min_page {
+            let narrow = ui.available_width() < self.width + around + page;
+            self.fold(ui, narrow);
+        }
         let shown = ui
             .ctx()
             .animate_bool_responsive(self.id, *self.open || fixed);
@@ -119,7 +155,7 @@ impl<'a> Sidebar<'a> {
         }
 
         let (margin, radius) = match self.variant {
-            SidebarVariant::Floating => (10.0, GlassTheme::get(ui.ctx()).radius.panel),
+            SidebarVariant::Floating => (MARGIN, GlassTheme::get(ui.ctx()).radius.panel),
             SidebarVariant::Docked => (0.0, 0.0),
         };
         // Offcanvas keeps its layout while it slides; the icon strip really gets narrower.
@@ -164,7 +200,7 @@ impl<'a> Sidebar<'a> {
                     .max_rect(rect.shrink(PADDING))
                     .ui_stack_info(Glass::stack_info());
                 builder.accessibility_role = Some(Role::Navigation);
-                ui.scope_builder(builder, |ui| {
+                let result = ui.scope_builder(builder, |ui| {
                     ui.set_clip_rect(rect.shrink(1.0).intersect(ui.ctx().content_rect()));
                     ui.visuals_mut().override_text_color = Some(colors.text);
                     ui.spacing_mut().item_spacing.y = 2.0;
@@ -174,10 +210,65 @@ impl<'a> Sidebar<'a> {
                         expanded,
                         indent: 0.0,
                     })
-                })
-                .inner
+                });
+                if let Some(range) = self.resizable
+                    && shown >= 1.0
+                {
+                    resize(ui, width_id, rect, self.side, range, usual);
+                }
+                result.inner
             });
         Some(result)
+    }
+
+    /// Follows the window when it becomes too narrow or wide enough again, and otherwise leaves
+    /// `open` to people.
+    fn fold(&mut self, ui: &Ui, narrow: bool) {
+        /// `reopen` says whether it was open before it closed on its own.
+        #[derive(Clone, Copy, Default, PartialEq)]
+        struct Fold {
+            narrow: bool,
+            reopen: bool,
+        }
+        let id = self.id.with("fold");
+        let before: Fold = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+        let mut now = before;
+        now.narrow = narrow;
+        if narrow && !before.narrow {
+            now.reopen = *self.open;
+            *self.open = false;
+        } else if *self.open || !narrow {
+            *self.open |= before.reopen && !narrow;
+            now.reopen = false;
+        }
+        if now != before {
+            ui.data_mut(|d| d.insert_temp(id, now));
+        }
+    }
+}
+
+/// The edge that can be dragged.
+fn resize(ui: &Ui, id: Id, rect: Rect, side: SidebarSide, range: RangeInclusive<f32>, usual: f32) {
+    let edge = match side {
+        SidebarSide::Left => rect.right(),
+        SidebarSide::Right => rect.left(),
+    };
+    let handle = Rect::from_x_y_ranges(edge - 4.0..=edge + 4.0, rect.y_range());
+    let response = ui
+        .interact(handle, id, Sense::CLICK | Sense::DRAG)
+        .on_hover_and_drag_cursor(CursorIcon::ResizeHorizontal);
+    if response.double_clicked() {
+        ui.data_mut(|d| d.insert_persisted(id, usual));
+        ui.ctx().request_repaint();
+    } else if response.dragged()
+        && let Some(pointer) = response.interact_pointer_pos()
+    {
+        let width = match side {
+            SidebarSide::Left => pointer.x - rect.left(),
+            SidebarSide::Right => rect.right() - pointer.x,
+        };
+        ui.data_mut(|d| d.insert_persisted(id, width.clamp(*range.start(), *range.end())));
+        ui.ctx().request_repaint();
     }
 }
 
@@ -186,6 +277,7 @@ impl<'a> Sidebar<'a> {
 pub struct SidebarItem {
     label: String,
     icon: Option<String>,
+    icon_color: Option<Color32>,
     badge: Option<String>,
     selected: bool,
 }
@@ -195,6 +287,7 @@ impl SidebarItem {
         Self {
             label: label.into(),
             icon: None,
+            icon_color: None,
             badge: None,
             selected: false,
         }
@@ -204,6 +297,12 @@ impl SidebarItem {
     /// letter of the label.
     pub fn icon(mut self, icon: impl Into<String>) -> Self {
         self.icon = Some(icon.into());
+        self
+    }
+
+    /// Instead of the accent colour, when the colour means something, such as a tag.
+    pub fn icon_color(mut self, color: Color32) -> Self {
+        self.icon_color = Some(color);
         self
     }
 
@@ -330,6 +429,7 @@ impl SidebarUi<'_> {
         let SidebarItem {
             label,
             icon,
+            icon_color,
             badge,
             selected,
         } = item;
@@ -378,7 +478,7 @@ impl SidebarUi<'_> {
                 symbol,
                 FontId::proportional(theme.text.headline),
                 if has_icon {
-                    colors.accent_text
+                    icon_color.unwrap_or(colors.accent_text)
                 } else {
                     colors.text.gamma_multiply(1.0 - expanded)
                 },
