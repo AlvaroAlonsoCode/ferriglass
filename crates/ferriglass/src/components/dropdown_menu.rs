@@ -1,6 +1,6 @@
 use egui::{
-    Color32, FontId, Frame, InnerResponse, Popup, RectAlign, Response, Role, ScrollArea, Sense,
-    Stroke, Ui, WidgetInfo, pos2, vec2,
+    Align2, Color32, FontId, Frame, InnerResponse, KeyboardShortcut, Popup, RectAlign, Response,
+    Role, ScrollArea, Sense, Stroke, Ui, WidgetInfo, pos2, vec2,
 };
 
 use crate::{Glass, GlassTheme, Radii};
@@ -60,7 +60,22 @@ impl<'a> DropdownMenu<'a> {
                         ui.spacing_mut().scroll.fade.strength = 0.0;
                         ScrollArea::vertical()
                             .max_height(height)
-                            .show(ui, |ui| content(&mut MenuUi { ui }))
+                            .show(ui, |ui| {
+                                let id = ui.scope_id().with("icons");
+                                let icons = ui.data(|d| d.get_temp(id)).unwrap_or(false);
+                                let mut menu = MenuUi {
+                                    ui,
+                                    icons,
+                                    has_icon: false,
+                                };
+                                let result = content(&mut menu);
+                                let has_icon = menu.has_icon;
+                                if has_icon != icons {
+                                    ui.data_mut(|d| d.insert_temp(id, has_icon));
+                                    ui.ctx().request_discard("menu icons changed");
+                                }
+                                result
+                            })
                             .inner
                     })
                     .inner
@@ -68,27 +83,88 @@ impl<'a> DropdownMenu<'a> {
     }
 }
 
+/// One action of a menu. A plain string works too, for one with only a name.
+#[must_use = "pass it to MenuUi::item"]
+pub struct MenuItem {
+    text: String,
+    icon: Option<String>,
+    shortcut: Option<KeyboardShortcut>,
+    checked: Option<bool>,
+    enabled: bool,
+    destructive: bool,
+}
+
+impl MenuItem {
+    pub fn new(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            icon: None,
+            shortcut: None,
+            checked: None,
+            enabled: true,
+            destructive: false,
+        }
+    }
+
+    /// A character from any installed font. Keep it for the common actions; the names stay
+    /// aligned when some have none.
+    pub fn icon(mut self, icon: impl Into<String>) -> Self {
+        self.icon = Some(icon.into());
+        self
+    }
+
+    /// Shown at the end of the row. It's only a reminder: the menu can't act on it while closed, so
+    /// the app has to listen for it.
+    pub fn shortcut(mut self, shortcut: KeyboardShortcut) -> Self {
+        self.shortcut = Some(shortcut);
+        self
+    }
+
+    /// Dim an action that isn't possible now, rather than leaving it out.
+    pub fn enabled(mut self, enabled: bool) -> Self {
+        self.enabled = enabled;
+        self
+    }
+
+    /// In red, for actions that delete something.
+    pub fn destructive(mut self) -> Self {
+        self.destructive = true;
+        self
+    }
+}
+
+impl<T: Into<String>> From<T> for MenuItem {
+    fn from(text: T) -> Self {
+        Self::new(text)
+    }
+}
+
 /// Adds the rows of a menu.
 pub struct MenuUi<'u> {
     pub ui: &'u mut Ui,
+    /// Whether there was an icon in the last pass, so that every name leaves room for one.
+    icons: bool,
+    has_icon: bool,
 }
 
 impl MenuUi<'_> {
-    pub fn item(&mut self, text: impl Into<String>) -> Response {
-        let color = GlassTheme::colors(self.ui).text;
-        row(self.ui, &text.into(), None, color)
+    pub fn item(&mut self, item: impl Into<MenuItem>) -> Response {
+        let item = item.into();
+        self.has_icon |= item.icon.is_some();
+        row(self.ui, item, self.icons)
     }
 
     /// An item in red, for actions that delete something.
     pub fn destructive(&mut self, text: impl Into<String>) -> Response {
-        let color = GlassTheme::colors(self.ui).destructive_text;
-        row(self.ui, &text.into(), None, color)
+        self.item(MenuItem::new(text).destructive())
     }
 
     /// An item with a tick when `checked`, for a choice between options.
     pub fn option(&mut self, checked: bool, text: impl Into<String>) -> Response {
-        let color = GlassTheme::colors(self.ui).text;
-        row(self.ui, &text.into(), Some(checked), color)
+        self.item(MenuItem {
+            checked: Some(checked),
+            ..MenuItem::new(text)
+        })
     }
 
     pub fn separator(&mut self) {
@@ -100,19 +176,42 @@ impl MenuUi<'_> {
     }
 }
 
-fn row(ui: &mut Ui, text: &str, checked: Option<bool>, color: Color32) -> Response {
+fn row(ui: &mut Ui, item: MenuItem, icons: bool) -> Response {
+    let MenuItem {
+        text,
+        icon,
+        shortcut,
+        checked,
+        enabled,
+        destructive,
+    } = item;
+    let enabled = enabled && ui.is_enabled();
     let colors = GlassTheme::colors(ui);
     let theme = GlassTheme::get(ui.ctx());
-    let font = FontId::proportional(theme.text.body);
-    let galley = ui.painter().layout_no_wrap(text.to_owned(), font, color);
-    let tick = if checked.is_some() { 22.0 } else { 0.0 };
-    let size = vec2(galley.size().x + 24.0 + tick, ROW);
-    let (rect, response) = ui.allocate_at_least(size, Sense::click());
-    response.widget_info(|| match checked {
-        Some(checked) => WidgetInfo::selected(Role::MenuItemRadio, ui.is_enabled(), checked, text),
-        None => WidgetInfo::labeled(Role::MenuItem, ui.is_enabled(), text),
+    let fade = |color: Color32| color.gamma_multiply(if enabled { 1.0 } else { 0.45 });
+    let color = fade(if destructive {
+        colors.destructive_text
+    } else {
+        colors.text
     });
-    if response.hovered() || response.has_focus() {
+    let font = FontId::proportional(theme.text.body);
+    let layout = |text: String, color| ui.painter().layout_no_wrap(text, font.clone(), color);
+    let name = layout(text.clone(), color);
+    let keys = shortcut.map(|keys| layout(ui.ctx().format_shortcut(&keys), fade(colors.muted)));
+
+    let start = 12.0 + if checked.is_some() { 22.0 } else { 0.0 } + if icons { 26.0 } else { 0.0 };
+    let end = keys.as_ref().map_or(12.0, |keys| keys.size().x + 36.0);
+    let sense = if enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let (rect, response) = ui.allocate_at_least(vec2(start + name.size().x + end, ROW), sense);
+    response.widget_info(|| match checked {
+        Some(checked) => WidgetInfo::selected(Role::MenuItemRadio, enabled, checked, &text),
+        None => WidgetInfo::labeled(Role::MenuItem, enabled, &text),
+    });
+    if enabled && (response.hovered() || response.has_focus()) {
         let radius = Radii::inside(theme.radius.menu, PADDING);
         let press = if response.is_pointer_button_down_on() {
             1.8
@@ -122,16 +221,27 @@ fn row(ui: &mut Ui, text: &str, checked: Option<bool>, color: Color32) -> Respon
         ui.painter()
             .rect_filled(rect, radius, colors.fill.gamma_multiply(press));
     }
+    let middle = rect.center().y;
     if checked == Some(true) {
-        let center = pos2(rect.left() + 18.0, rect.center().y);
+        let center = pos2(rect.left() + 18.0, middle);
         let points = [vec2(-4.0, 0.5), vec2(-1.0, 3.5), vec2(4.5, -3.5)];
         let points = points.map(|p| center + p).to_vec();
         ui.painter().line(points, Stroke::new(1.8, color));
     }
-    let text = pos2(
-        rect.left() + 12.0 + tick,
-        rect.center().y - galley.size().y / 2.0,
-    );
-    ui.painter().galley(text, galley, color);
+    if let Some(icon) = icon {
+        let center = pos2(rect.left() + start - 18.0, middle);
+        let font = FontId::proportional(theme.text.headline);
+        ui.painter()
+            .text(center, Align2::CENTER_CENTER, icon, font, color);
+    }
+    let at = pos2(rect.left() + start, middle - name.size().y / 2.0);
+    ui.painter().galley(at, name, color);
+    if let Some(keys) = keys {
+        let at = pos2(
+            rect.right() - 12.0 - keys.size().x,
+            middle - keys.size().y / 2.0,
+        );
+        ui.painter().galley(at, keys, color);
+    }
     response
 }

@@ -90,12 +90,13 @@ impl ShellUi<'_> {
         self.safe
     }
 
-    /// App navigation, floating over the page.
+    /// App navigation, floating over the page. It closes on its own in a narrow window.
     pub fn sidebar<R>(
         &mut self,
         sidebar: Sidebar<'_>,
         content: impl FnOnce(&mut SidebarUi<'_>) -> R,
     ) -> Option<InnerResponse<R>> {
+        let sidebar = sidebar.min_page_width(MIN_PAGE);
         let result = self.layer("sidebar", self.safe, |ui| {
             let result = sidebar.show(ui, content);
             let rect = result.as_ref().map(|r| r.response.rect);

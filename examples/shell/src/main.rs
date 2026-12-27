@@ -9,10 +9,11 @@ use ferriglass::{
         app_shell::{AppShell, PageUi},
         badge::Badge,
         button::Button,
-        separator::Separator,
+        list::{List, ListRow},
         sidebar::{Sidebar, SidebarCollapse, SidebarItem, sidebar_trigger},
         slider::Slider,
         switch::Switch,
+        toolbar::ToolbarAction,
         tooltip::tooltip,
     },
 };
@@ -59,7 +60,9 @@ fn main() -> eframe::Result {
 impl eframe::App for Shell {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         AppShell::new().show(ui, |shell| {
-            let sidebar = Sidebar::new(&mut self.sidebar).collapse(SidebarCollapse::Offcanvas);
+            let sidebar = Sidebar::new(&mut self.sidebar)
+                .collapse(SidebarCollapse::Offcanvas)
+                .resizable(200.0..=320.0);
             shell.sidebar(sidebar, |bar| {
                 bar.content(|bar| {
                     bar.group("Places", |bar| {
@@ -84,19 +87,19 @@ impl eframe::App for Shell {
                 bar.group(|ui| sidebar_trigger(ui, &mut self.sidebar));
                 bar.title("Places");
                 bar.flexible_space();
-                bar.group(|ui| {
-                    let favourite = &mut self.favourites[self.place];
-                    let star = if *favourite { "★" } else { "☆" };
-                    let button = ui.add(Button::icon(star, "Favourite").ghost());
-                    tooltip(&button, "Favourite");
-                    if button.clicked() {
-                        *favourite = !*favourite;
-                    }
-                    tooltip(
-                        &ui.add(Button::icon("📋", "Copy link").ghost()),
-                        "Copy link",
-                    );
-                });
+                let star = if self.favourites[self.place] {
+                    "★"
+                } else {
+                    "☆"
+                };
+                let actions = [
+                    ToolbarAction::new(star, "Favourite"),
+                    ToolbarAction::new("📋", "Copy link"),
+                    ToolbarAction::new("📷", "Add a photo"),
+                ];
+                if bar.actions(&actions) == Some(0) {
+                    self.favourites[self.place] = !self.favourites[self.place];
+                }
                 bar.group(|ui| {
                     let button = ui.add(Button::icon("ℹ", "Details").ghost());
                     tooltip(&button, "Details");
@@ -180,11 +183,15 @@ fn details(ui: &mut Ui, place: usize, offline: &mut bool, distance: &mut f32) {
         ui.add(Badge::new(format!("{height} m")));
         ui.add(Badge::new("Open all year"));
     });
-    ui.add(Separator::horizontal());
-    ui.horizontal(|ui| {
-        ui.add(Switch::new(offline, "Keep offline"));
-        ui.label("Keep offline");
-    });
+    List::new()
+        .footer("Maps are saved the next time you are on Wi-Fi")
+        .show(ui, |list| {
+            list.row(ListRow::new("Keep offline").icon("💾"), |ui| {
+                ui.add(Switch::new(offline, "Keep offline"))
+            });
+            list.link(ListRow::new("Photos").icon("📷").value("128"));
+            list.text(ListRow::new("Best season").icon("☀").value("June"));
+        });
     ui.label(RichText::new("Show places within").color(muted));
     ui.add(Slider::new(distance, 0.0..=1.0, "Distance").width(240.0));
     ui.label(format!("{:.0} km", *distance * 100.0));

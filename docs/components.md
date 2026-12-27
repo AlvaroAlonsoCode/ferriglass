@@ -16,6 +16,11 @@ Each has its own material: floating glass, frosted glass at the window edge, and
 blurs where it scrolls under the toolbar. Add the page last. `cargo run -p shell` shows a full example.
 [Source](../crates/ferriglass/src/components/app_shell.rs)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../examples/shell/tests/snapshots/shell_dark.png">
+  <img alt="The shell example" src="../examples/shell/tests/snapshots/shell_light.png">
+</picture>
+
 ```rust
 AppShell::new().show(ui, |shell| {
     shell.sidebar(Sidebar::new(&mut self.sidebar), |bar| {
@@ -105,27 +110,36 @@ ui.add(Checkbox::new(&mut self.remember, "Remember me"));
 
 A modal window that dims the page. Escape or a click outside closes it; with `dismissible(false)` only
 Escape does, so a stray click can't lose what someone typed. Tall content scrolls.
+
+`actions` adds buttons that stay in view and close the dialog. Cancel always comes first, and the main
+one belongs last. Enter picks `confirm`, but never `destructive`.
 [Source](../crates/ferriglass/src/components/dialog.rs)
 
 ```rust
-Dialog::new(&mut self.confirm, "Delete this photo?").show(ui.ctx(), |ui| {
-    if ui.add(Button::new("Cancel")).clicked() {
-        ui.close();
-    }
-});
+Dialog::new(&mut self.renaming, "Rename photo")
+    .actions(|actions| {
+        actions.cancel("Cancel");
+        if actions.confirm("Rename") {
+            // ...
+        }
+    })
+    .show(ui.ctx(), |ui| ui.add(Input::new(&mut self.name, "Name")));
 ```
 
 ## Dropdown menu
 
-A list of actions that opens from a button and closes after a choice.
+A list of actions that opens from a button and closes after a choice. An item can have an icon and show
+its shortcut, or be disabled. The app still has to listen for the shortcut itself.
 [Source](../crates/ferriglass/src/components/dropdown_menu.rs)
 
 ```rust
 let file = ui.add(Button::new("File"));
 DropdownMenu::new(&file).show(|menu| {
-    if menu.item("Rename").clicked() {
+    let copy = KeyboardShortcut::new(Modifiers::COMMAND, Key::C);
+    if menu.item(MenuItem::new("Copy").icon("📋").shortcut(copy)).clicked() {
         // ...
     }
+    menu.item(MenuItem::new("Paste").enabled(false));
     menu.separator();
     menu.destructive("Delete");
 });
@@ -152,6 +166,24 @@ Label::new("Email").required().help("We only use it to sign you in").show(ui, |u
 });
 ```
 
+## List
+
+Rows that belong together, such as a group of settings. A row can hold a control, lead to more, or only
+show a value.
+[Source](../crates/ferriglass/src/components/list.rs)
+
+```rust
+List::new().title("Network").footer("Used for updates too").show(ui, |list| {
+    list.row(ListRow::new("Wi-Fi").icon("📶"), |ui| {
+        ui.add(Switch::new(&mut self.wifi, "Wi-Fi"))
+    });
+    if list.link(ListRow::new("Storage").value("12 GB")).clicked() {
+        self.page = Page::Storage;
+    }
+    list.text(ListRow::new("Version").value("0.1"));
+});
+```
+
 ## Popover
 
 A floating panel that opens when its trigger is clicked.
@@ -160,6 +192,17 @@ A floating panel that opens when its trigger is clicked.
 ```rust
 let trigger = ui.add(Button::new("Options"));
 Popover::new(&trigger).show(|ui| ui.label("Sort by name"));
+```
+
+## Search field
+
+A field for searching, with a button to clear it. Escape clears it too.
+[Source](../crates/ferriglass/src/components/search_field.rs)
+
+```rust
+if ui.add(SearchField::new(&mut self.query).hint("Search mail")).changed() {
+    // ...
+}
 ```
 
 ## Select
@@ -199,6 +242,8 @@ Sheet::new(&mut self.filters, "Filters").show(ui.ctx(), |ui| {
 
 App navigation with a header, scrolling groups, submenus and a footer. It closes to a strip of icons
 or slides away, from either side of the window, floating or docked. Cmd+B or Ctrl+B toggles it.
+`resizable` lets people drag its edge. In an [app shell](#app-shell) it closes on its own when the window
+gets too narrow; elsewhere, `min_page_width` does that.
 [Source](../crates/ferriglass/src/components/sidebar.rs)
 
 ```rust
@@ -226,7 +271,8 @@ sidebar_trigger(ui, &mut self.sidebar);
 ```
 
 Icons are characters from any font you install, such as an icon font. For the emoji above in the
-theme's own colours, turn on egui's `monochrome_emoji_fonts` feature.
+theme's own colours, turn on egui's `monochrome_emoji_fonts` feature. `icon_color` replaces the accent
+colour of one icon, for example for a tag.
 
 ## Skeleton
 
@@ -280,13 +326,26 @@ ui.add(Textarea::new(&mut self.notes, "Notes").rows(4));
 ## Toolbar
 
 A capsule that holds a row of controls, usually ghost buttons. `Toolbar::row` is a whole bar, with a
-title and a separate capsule for each group.
+title and a separate capsule for each group. There, `actions` that don't fit move into a menu, and
+`main_action` is the one button in the accent colour.
 [Source](../crates/ferriglass/src/components/toolbar.rs)
 
 ```rust
 Toolbar::new().show(ui, |ui| {
     ui.add(Button::new("Undo").ghost());
     ui.add(Button::new("Redo").ghost());
+});
+
+Toolbar::row(ui, |bar| {
+    bar.title("Photos");
+    bar.flexible_space();
+    let actions = [ToolbarAction::new("★", "Favourite"), ToolbarAction::new("📋", "Copy")];
+    match bar.actions(&actions) {
+        Some(0) => self.favourite = !self.favourite,
+        Some(_) => self.copy(),
+        None => {}
+    }
+    bar.main_action("Share");
 });
 ```
 

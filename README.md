@@ -7,10 +7,18 @@ whatever is really beneath it: text, images, other widgets, even other glass. Th
 [Apple's guidelines](https://developer.apple.com/design/human-interface-guidelines/materials): glass
 for controls and overlays, calmer surfaces for content, and text that stays readable on any background.
 
-![The gallery in dark mode](examples/gallery/tests/snapshots/gallery_dark.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="examples/gallery/tests/snapshots/gallery_dark.png">
+  <img alt="The gallery: a sidebar, a toolbar and two cards over blurred colours" src="examples/gallery/tests/snapshots/gallery_light.png">
+</picture>
 
-Try it with `cargo run --release -p gallery`, or see a whole app window with
-`cargo run --release -p shell`.
+Try it with `cargo run --release -p gallery`. For a whole app window, with a page that runs beneath its
+sidebar, toolbar and inspector, use `cargo run --release -p shell`:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="examples/shell/tests/snapshots/shell_dark.png">
+  <img alt="An app window with a picture that goes on beneath the sidebar and the inspector" src="examples/shell/tests/snapshots/shell_light.png">
+</picture>
 
 ## Setup
 
@@ -44,11 +52,16 @@ If you turn on multisampling or a depth buffer, use `install_with` with the same
 
 ## Components
 
-**[See them all, with images and examples](docs/components.md).**
+**[See them all, with examples](docs/components.md).**
 
-App shell, Avatar, Badge, Button, Card, Checkbox, Dialog, Dropdown menu, Input, Label, Popover, Select,
-Separator, Sheet, Sidebar, Skeleton, Slider, Switch, Tabs, Textarea, Toolbar and Tooltip. Each has a
-Cargo feature of the same name, all on by default. To build your own, start from `ferriglass::Glass`,
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/components_dark.png">
+  <img alt="All the components, each over a colourful background" src="docs/images/components_light.png">
+</picture>
+
+App shell, Avatar, Badge, Button, Card, Checkbox, Dialog, Dropdown menu, Input, Label, List, Popover,
+Search field, Select, Separator, Sheet, Sidebar, Skeleton, Slider, Switch, Tabs, Textarea, Toolbar and
+Tooltip. Each has a Cargo feature of the same name, all on by default. To build your own, start from `ferriglass::Glass`,
 and use `Glass::is_under` to avoid putting glass on glass.
 
 ### Copy them into your app
@@ -76,6 +89,8 @@ let mut theme = ferriglass::GlassTheme::default();
 theme.dark.accent = egui::Color32::from_rgb(222, 90, 40);
 theme.reduce_transparency = false; // true paints solid surfaces instead
 theme.increase_contrast = false; // true also adds outlines and stronger colours
+theme.text.body = 15.0; // font sizes, used by every component
+theme.radius.card = 20.0; // corners, by what they are for
 theme.apply(ctx);
 ```
 

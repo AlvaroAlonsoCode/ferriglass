@@ -1,7 +1,8 @@
 //! Every component over a background you can change.
 
 use eframe::egui::{
-    self, Align2, Area, Color32, Id, Mesh, Pos2, Rect, Shape, Theme, Ui, Vec2, pos2, vec2,
+    self, Align2, Area, Color32, Id, Key, KeyboardShortcut, Mesh, Modifiers, Pos2, Rect, Shape,
+    Theme, Ui, Vec2, pos2, vec2,
 };
 use ferriglass::{
     GlassTheme,
@@ -12,10 +13,11 @@ use ferriglass::{
         card::Card,
         checkbox::Checkbox,
         dialog::Dialog,
-        dropdown_menu::DropdownMenu,
+        dropdown_menu::{DropdownMenu, MenuItem},
         input::Input,
         label::Label,
         popover::Popover,
+        search_field::SearchField,
         select::Select,
         separator::Separator,
         sheet::Sheet,
@@ -47,6 +49,7 @@ struct Gallery {
     volume: f32,
     name: String,
     notes: String,
+    search: String,
     role: usize,
     range: usize,
     updates: bool,
@@ -88,15 +91,11 @@ impl eframe::App for Gallery {
             });
         Dialog::new(&mut self.dialog, "Delete this photo?")
             .description("You can't undo this.")
-            .show(ui.ctx(), |ui| {
-                ui.horizontal(|ui| {
-                    if ui.add(Button::new("Cancel")).clicked()
-                        | ui.add(Button::new("Delete").destructive()).clicked()
-                    {
-                        ui.close();
-                    }
-                });
-            });
+            .actions(|actions| {
+                actions.cancel("Cancel");
+                actions.destructive("Delete");
+            })
+            .show(ui.ctx(), |_| ());
     }
 }
 
@@ -115,6 +114,7 @@ impl Gallery {
             volume: 0.4,
             name: String::new(),
             notes: String::new(),
+            search: String::new(),
             role: 0,
             range: 1,
             updates: true,
@@ -123,7 +123,14 @@ impl Gallery {
     }
 
     fn sidebar(&mut self, ui: &mut Ui) {
-        Sidebar::new(&mut self.sidebar).show(ui, |bar| {
+        let sidebar = Sidebar::new(&mut self.sidebar).resizable(200.0..=320.0);
+        sidebar.show(ui, |bar| {
+            if bar.expanded() >= 1.0 {
+                bar.header(|bar| {
+                    let width = bar.ui.available_width();
+                    bar.ui.add(SearchField::new(&mut self.search).width(width));
+                });
+            }
             bar.content(|bar| {
                 bar.group("Background", |bar| {
                     for (value, icon, name) in [
@@ -178,10 +185,13 @@ impl Gallery {
                     Popover::new(&options).show(|ui| self.options(ui));
                     let file = ui.add(Button::new("File").ghost());
                     DropdownMenu::new(&file).show(|menu| {
-                        menu.item("Rename");
-                        menu.item("Duplicate");
+                        let keys = |key| KeyboardShortcut::new(Modifiers::COMMAND, key);
+                        menu.item(MenuItem::new("Rename").icon("✏"));
+                        menu.item(MenuItem::new("Copy").icon("📋").shortcut(keys(Key::C)));
+                        menu.item(MenuItem::new("Paste").enabled(false).shortcut(keys(Key::V)));
                         menu.separator();
-                        if menu.destructive("Delete…").clicked() {
+                        let delete = MenuItem::new("Delete…").icon("🗑").destructive();
+                        if menu.item(delete).clicked() {
                             self.dialog = true;
                         }
                     });

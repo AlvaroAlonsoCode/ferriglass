@@ -6,11 +6,13 @@
     { "name": "button", "description": "Capsule button in four variants and three sizes", "dependencies": [] },
     { "name": "card", "description": "Panel with an optional title and description", "dependencies": [] },
     { "name": "checkbox", "description": "Checkbox with its label", "dependencies": [] },
-    { "name": "dialog", "description": "Modal window that dims the page", "dependencies": [] },
+    { "name": "dialog", "description": "Modal window that dims the page", "dependencies": ["button"] },
     { "name": "dropdown_menu", "description": "List of actions that opens from a button", "dependencies": [] },
     { "name": "input", "description": "Single-line text field", "dependencies": [] },
     { "name": "label", "description": "Caption, help and error text for a form field", "dependencies": [] },
+    { "name": "list", "description": "Grouped rows for settings and details", "dependencies": [] },
     { "name": "popover", "description": "Floating panel opened by a trigger", "dependencies": [] },
+    { "name": "search_field", "description": "Search field with a clear button", "dependencies": [] },
     { "name": "select", "description": "Field that picks one value from a list", "dependencies": ["dropdown_menu"] },
     { "name": "separator", "description": "Thin line between groups of content", "dependencies": [] },
     { "name": "sheet", "description": "Panel that slides in over the page", "dependencies": [] },
@@ -20,7 +22,7 @@
     { "name": "switch", "description": "On/off switch with a glass knob", "dependencies": [] },
     { "name": "tabs", "description": "Segmented control with a sliding thumb", "dependencies": [] },
     { "name": "textarea", "description": "Text field with several lines", "dependencies": [] },
-    { "name": "toolbar", "description": "Capsule that holds a row of controls", "dependencies": [] },
+    { "name": "toolbar", "description": "Capsule that holds a row of controls, or a whole bar", "dependencies": ["button", "dropdown_menu", "tooltip"] },
     { "name": "tooltip", "description": "Text bubble shown on hover", "dependencies": [] }
   ]
 }
