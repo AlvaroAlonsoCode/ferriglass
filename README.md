@@ -1,8 +1,5 @@
 <h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo_dark.png">
-    <img src="docs/images/logo.png" alt="ferriglass" width="560">
-  </picture>
+  <img src="docs/images/logo.png" alt="ferriglass" width="560">
 </h1>
 
 Liquid glass components for [egui](https://github.com/emilk/egui). The glass blurs and bends
