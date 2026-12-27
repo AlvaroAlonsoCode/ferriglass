@@ -845,10 +845,9 @@ fn tabs_are_one_stop_and_follow_the_arrow_keys() {
     assert!(harness.get_by_label("After").is_focused());
 }
 
-/// Pixels that change between two pictures.
-fn difference(a: &[u8], b: &[u8]) -> usize {
-    let pixels = |image| <[u8]>::chunks_exact(image, 4);
-    pixels(a).zip(pixels(b)).filter(|(a, b)| a != b).count()
+/// Everything painted in the last frame. Unlike a picture it needs no GPU.
+fn painted(harness: &Harness<'_>) -> String {
+    format!("{:?}", harness.output().shapes)
 }
 
 #[test]
@@ -882,21 +881,19 @@ fn controls_react_to_the_pointer() {
         }),
     ];
     for (label, show) in controls {
-        let mut harness: Harness<'_> = common::builder([400.0, 140.0], Theme::Light).build_ui(show);
-        harness.set_render_cursor(false);
+        let mut harness = Harness::builder().with_size([400.0, 140.0]).build_ui(show);
         harness.run_steps(4);
         let point = harness.get_by_label(label).rect().center();
-        let resting = harness.render().unwrap();
+        let resting = painted(&harness);
         harness.hover_at(point);
         harness.run_steps(20);
-        let hovered = harness.render().unwrap();
+        let hovered = painted(&harness);
         harness.drag_at(point);
         // Not longer, because egui stops counting it as a click after 0.8 seconds.
         harness.run_steps(3);
-        let pressed = harness.render().unwrap();
-        let hover = difference(&resting, &hovered);
-        let press = difference(&hovered, &pressed).min(difference(&resting, &pressed));
-        assert!(hover > 50, "{label}: hovering changes {hover} pixels");
-        assert!(press > 50, "{label}: pressing changes {press} pixels");
+        let pressed = painted(&harness);
+        assert!(resting != hovered, "{label} looks the same when hovered");
+        assert!(pressed != hovered, "{label} looks the same when pressed");
+        assert!(pressed != resting, "{label} looks at rest when pressed");
     }
 }
