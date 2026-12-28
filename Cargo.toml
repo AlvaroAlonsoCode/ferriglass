@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/ferriglass", "crates/cli", "examples/backdrop", "examples/gallery", "examples/shell"]
+members = ["crates/ferriglass", "crates/cli", "examples/backdrop", "examples/flow", "examples/gallery", "examples/shell"]
 
 [workspace.package]
 version = "0.1.0"

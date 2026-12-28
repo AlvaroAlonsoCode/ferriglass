@@ -12,7 +12,8 @@ glass for controls and overlays, calmer surfaces for content, and text that stay
 background.
 
 Try it with `cargo run --release -p gallery`. For a whole app window, with a page that runs beneath its
-sidebar, toolbar and inspector, use `cargo run --release -p shell`:
+sidebar, toolbar and inspector, use `cargo run --release -p shell`. For a task with several steps, where one
+piece of glass flows from each step into the next, use `cargo run --release -p flow`. This is the shell:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="examples/shell/tests/snapshots/shell_dark.png">

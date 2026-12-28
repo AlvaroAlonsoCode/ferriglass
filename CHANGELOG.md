@@ -95,3 +95,4 @@
   - Add `parts::capsule` and `parts::group`.
   - Breaking: `Glass::is_under` is also true on frosted surfaces, such as a card.
 - Fix a `list` in a horizontal layout, which put its title beside the rows.
+- Add the `flow` example, a focus timer whose glass flows from each step into the next.

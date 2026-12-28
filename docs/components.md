@@ -471,5 +471,18 @@ GlassContainer::new(GlassTheme::colors(ui).glass.control)
     });
 ```
 
+The `flow` example, a focus timer, takes a whole task through one container: the panel where you set it up
+shrinks into the clock, and the buttons break off it. Try it with `cargo run --release -p flow`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../examples/flow/tests/snapshots/flowing_dark.png">
+  <img alt="A panel halfway to becoming a clock, with two buttons still joined to it" src="../examples/flow/tests/snapshots/flowing_light.png">
+</picture>
+
+- Keep a rectangle for each shape and step, and move all of them together from the old step to the new one.
+  A button that a step doesn't need waits inside the main shape.
+- Raise `spacing` while they move and bring it back to 0 at the end, so the shapes are round at rest.
+- Lay the content out where it ends up, and clip it to the glass on its way there.
+
 Dropdown menus and popovers grow out of the button that opens them. Your own popup can too, with
 `Glass::opening` and `parts::opening`.
