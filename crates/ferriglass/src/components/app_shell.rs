@@ -5,7 +5,7 @@ use egui::{
 
 use super::sidebar::{Sidebar, SidebarUi};
 use super::toolbar::{Toolbar, ToolbarRow};
-use crate::{Glass, GlassTheme, Material};
+use crate::{Glass, GlassTheme, Ground, Material};
 
 /// Around the toolbar.
 const GAP: f32 = 10.0;
@@ -198,19 +198,21 @@ impl ShellUi<'_> {
             .scroll_bar_rect(safe)
             .show(self.ui, |ui| {
                 ui.spacing_mut().scroll = bars;
-                let mut page = PageUi {
-                    ui,
-                    window,
-                    safe,
-                    padding,
-                    empty: true,
-                    behind_bar: false,
-                };
-                let result = content(&mut page);
-                page.ui.add_space(padding);
-                (page.behind_bar, result)
+                Ground::Page.scope(ui, |ui| {
+                    let mut page = PageUi {
+                        ui,
+                        window,
+                        safe,
+                        padding,
+                        empty: true,
+                        behind_bar: false,
+                    };
+                    let result = content(&mut page);
+                    page.ui.add_space(padding);
+                    (page.behind_bar, result)
+                })
             });
-        let (behind_bar, result) = output.inner;
+        let (behind_bar, result) = output.inner.inner;
         self.ui.spacing_mut().scroll = bars;
 
         // Groups of controls bring their own glass. A title doesn't, so it needs this over a
@@ -353,7 +355,9 @@ impl PageUi<'_> {
                 .paint(self.ui.painter(), side);
         }
 
-        let builder = UiBuilder::new().max_rect(inner);
+        let builder = UiBuilder::new()
+            .max_rect(inner)
+            .ui_stack_info(Ground::Open.stack_info());
         let result = child.scope_builder(builder, |ui| {
             let visuals = ui.visuals_mut();
             visuals.override_text_color = Some(Color32::WHITE);

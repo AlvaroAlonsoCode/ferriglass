@@ -53,6 +53,8 @@ AppShell::new().show(ui, |shell| {
 - `section` is ordinary content, clear of both panels.
 - `shelf` scrolls sideways beneath them.
 - `canvas` replaces `page` for a map or an editor that does its own scrolling.
+- Controls on the page are flat, and those over a `hero` or a `canvas` are glass. See
+  [Glass or flat](#glass-or-flat).
 
 ## Avatar
 
@@ -75,7 +77,7 @@ ui.add(Badge::new("New").variant(BadgeVariant::Accent));
 ## Button
 
 A capsule button: glass, prominent, destructive or ghost, in three sizes. On a card, a dialog or any
-other surface it's flat. Keep prominent for the one main action. `Button::icon` is round and only shows an
+other surface it's flat, and so it is on the page of an app shell. Keep prominent for the one main action. `Button::icon` is round and only shows an
 icon, with a name for screen readers.
 [Source](../crates/ferriglass/src/components/button.rs)
 
@@ -449,6 +451,42 @@ if wheel.show(ui).changed() {
 It suits a series with an obvious order, where the neighbours tell people which way to turn. Use a
 select when they should see every option, a number field for an exact number, and a slider when the
 exact value matters less.
+
+# Glass or flat
+
+Glass is for what floats. The same button is glass over a picture, and flat on a card or a plain page.
+Components find out by themselves from the `Ground` they lie on:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../crates/ferriglass/tests/snapshots/grounds_dark.png">
+  <img alt="The same controls over a wallpaper, on a page, on a card, and over a picture within a card" src="../crates/ferriglass/tests/snapshots/grounds_light.png">
+</picture>
+
+- `Ground::Open` is a wallpaper, a picture or anything else that passes beneath. It's the default. Controls
+  are glass, and cards and lists are frosted.
+- `Ground::Page` is plain content, such as the page of an [app shell](#app-shell). Controls are flat, and
+  cards and lists are frosted.
+- `Ground::Surface` is a card, a list, a pane, a bar or a panel. Controls are flat, and cards and lists are a
+  faint fill.
+
+The nearest one counts. Cards, panels and the app shell set it for you. Set it yourself for a picture within
+a card, or for a plain page without an app shell:
+
+```rust
+Card::new().show(ui, |ui| {
+    photo.paint_at(ui, rect);
+    Ground::Open.scope(ui, |ui| ui.add(Button::icon("▶", "Play")));
+});
+```
+
+For a control of your own, `Plate` follows the same rule, and lights up when it's hovered or pressed:
+
+```rust
+Plate::control(ui).response(&response).paint(ui.painter(), rect);
+Plate::group(ui).inner_margin(12.0).show(ui, |ui| ui.label("Belongs together"));
+```
+
+`GlassContainer::control` does it for shapes that merge. Menus, dialogs and tooltips are always glass.
 
 # Glass that merges
 

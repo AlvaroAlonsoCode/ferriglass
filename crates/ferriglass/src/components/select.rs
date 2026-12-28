@@ -1,10 +1,13 @@
 use egui::{
-    FontId, Rect, RectAlign, Response, Role, Sense, Stroke, Ui, Vec2, WidgetInfo, WidgetText, pos2,
-    vec2,
+    FontId, Rect, RectAlign, Response, Role, Sense, Stroke, StrokeKind, Ui, Vec2, WidgetInfo,
+    WidgetText, pos2, vec2,
 };
 
 use super::dropdown_menu::DropdownMenu;
-use crate::{GlassTheme, parts::capsule};
+use crate::{
+    GlassTheme,
+    parts::{Plate, focus_ring},
+};
 
 /// Between the value and the arrow.
 const GAP: f32 = 8.0;
@@ -97,7 +100,17 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
             } else {
                 rect
             };
-            capsule(ui, &response, background);
+            Plate::control(ui)
+                .response(&response)
+                .paint(ui.painter(), background);
+            if response.has_focus() {
+                focus_ring(
+                    ui,
+                    background,
+                    background.height() / 2.0,
+                    StrokeKind::Inside,
+                );
+            }
             let position = pos2(rect.left() + start, center.y - galley.size().y / 2.0);
             ui.painter().galley(position, galley, color);
             for direction in [-1.0, 1.0] {

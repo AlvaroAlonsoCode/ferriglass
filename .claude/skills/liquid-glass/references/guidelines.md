@@ -20,7 +20,8 @@ sample app, which puts them together. Last checked in December 2026.
 
 - Glass is only on controls, navigation and things that float. In content it competes with what it
   is meant to frame.
-- Controls on a card or a pane are flat. Only what floats over the page is glass.
+- Controls on a card, a pane or a plain page are flat. Only what floats over a picture or a scrolling page
+  is glass. `Ground` says which one it is.
 - No glass on glass. Two refracting layers blur each other and the edges turn muddy.
 - Few glass elements at once. Each one asks for attention, and each layer costs an offscreen capture.
 - A slider or switch knob is glass only while it's held, to show that it's being moved.

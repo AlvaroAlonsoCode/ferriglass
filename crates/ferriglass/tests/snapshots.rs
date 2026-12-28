@@ -6,7 +6,7 @@ mod common;
 
 use backdrop::Wallpaper;
 use common::{both_modes, both_modes_over};
-use egui::{Popup, Rect, Theme, Vec2, pos2, vec2};
+use egui::{Popup, Rect, Sense, Theme, Vec2, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable as _};
 use ferriglass::components::{
     button::{Button, ButtonSize},
@@ -25,7 +25,7 @@ use ferriglass::components::{
     toolbar::Toolbar,
     wheel::Wheel,
 };
-use ferriglass::{GlassContainer, GlassTheme};
+use ferriglass::{GlassContainer, GlassTheme, Ground};
 
 #[test]
 fn button() {
@@ -172,6 +172,50 @@ fn select() {
             List::new().title("Order").width(250.0).show(ui, |list| {
                 list.row("Fruit", |ui| select(ui, true));
                 list.text(ListRow::new("Price").value("€2"));
+            });
+        });
+    });
+}
+
+/// The same controls floating, on a plain page, on a card, and on a picture within a card.
+#[test]
+fn grounds() {
+    fn controls(ui: &mut egui::Ui) {
+        ui.spacing_mut().item_spacing.y = 12.0;
+        ui.horizontal(|ui| {
+            ui.add(Button::new("Edit"));
+            ui.add(Button::new("Save").prominent());
+        });
+        Tabs::new(&mut 0).tab(0, "Day").tab(1, "Week").show(ui);
+        Select::new(&mut 0, "Fruit")
+            .option(0, "Apple")
+            .width(150.0)
+            .show(ui);
+        Toolbar::new().show(ui, |ui| {
+            ui.add(Button::new("Undo").ghost());
+            ui.add(Button::new("Redo").ghost());
+        });
+    }
+    both_modes_over(Wallpaper::Dunes, "grounds", [860.0, 260.0], |ui| {
+        ui.horizontal_top(|ui| {
+            ui.spacing_mut().item_spacing.x = 20.0;
+            ui.vertical(|ui| {
+                ui.add_space(18.0);
+                controls(ui);
+            });
+            let page = egui::Frame::NONE
+                .fill(GlassTheme::colors(ui).page)
+                .inner_margin(18.0);
+            page.show(ui, |ui| {
+                Ground::Page.scope(ui, |ui| ui.vertical(controls));
+            });
+            Card::new().show(ui, controls);
+            Card::new().show(ui, |ui| {
+                let dark = ui.visuals().dark_mode;
+                let (rect, _) = ui.allocate_exact_size([170.0, 180.0].into(), Sense::hover());
+                Wallpaper::Lagoon.paint(ui.painter(), rect, dark, 0.0);
+                let inside = egui::UiBuilder::new().max_rect(rect.shrink(12.0));
+                ui.scope_builder(inside, |ui| Ground::Open.scope(ui, controls));
             });
         });
     });

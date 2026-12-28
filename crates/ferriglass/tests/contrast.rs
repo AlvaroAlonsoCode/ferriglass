@@ -129,6 +129,19 @@ fn text_is_readable_on_glass() {
     assert!(failed.is_empty(), "\n{}", failed.join("\n"));
 }
 
+#[test]
+fn flat_controls_are_readable_on_a_page() {
+    let theme = GlassTheme::default();
+    for mode in [Theme::Light, Theme::Dark] {
+        let p = theme.palette(mode == Theme::Dark);
+        // As strong as it gets, while pressed.
+        for fill in [p.fill, p.fill.gamma_multiply(2.0)] {
+            let ratio = contrast(p.text, p.page.blend(fill));
+            assert!(ratio >= 4.5, "{mode:?}: text is {ratio:.1}");
+        }
+    }
+}
+
 /// What components get, with the changes that increased contrast makes.
 fn colors(theme: &GlassTheme, mode: Theme) -> Palette {
     let palette = Cell::new(theme.light);

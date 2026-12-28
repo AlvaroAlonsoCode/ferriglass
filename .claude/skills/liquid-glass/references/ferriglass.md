@@ -54,19 +54,17 @@ Glass::new(colors.glass.panel)
     .show(ui, content)
 ```
 
-A control that may end up on a panel:
+The background of a control. `Plate` asks `Ground::of(ui)`, so it is glass over a picture and flat on a page
+or a surface. Components can't choose themselves, and `tests/style.rs` checks it:
 
 ```rust
-if Glass::is_under(ui) {
-    ui.painter().rect_filled(rect, height / 2.0, colors.fill);
-} else {
-    Glass::new(colors.glass.control).radius(height).paint(ui.painter(), rect);
-}
+Plate::control(ui).response(&response).paint(ui.painter(), rect);
 ```
 
-Coloured glass for the main action: `colors.glass.control.accented(colors.accent)`.
+For the main action, add `.accent(colors.accent)`. For content that belongs together, `Plate::group(ui)`. For
+shapes that merge, `GlassContainer::control(ui)`.
 
-Glass painted by hand with a `Ui` on top: give the builder `.ui_stack_info(Glass::stack_info())`, or
+Glass painted by hand with a `Ui` on top: give the builder `.ui_stack_info(Glass::stack_info())`, which is `Ground::Surface`, or
 the controls inside won't know. `sidebar.rs` does this.
 
 Buttons in a bar that may not fit: `ToolbarRow::actions`, which moves the last ones into a menu, and
@@ -89,7 +87,7 @@ Something that floats over the page but under windows gets a layer of its own, a
 In the page's own layer the wheel and clicks would go to the page beneath.
 
 What several components draw is in `crate::parts`: `focus_ring`, `field` (the box, its edge and its
-states), `capsule` (the background of a button-like control), `group` (cards and lists), `knob`, and `ModalPanel` for anything over a dimmed page. Use them instead of a copy.
+states), `states` (how much a control is hovered and pressed), `Plate` (the background of controls and groups), `knob`, and `ModalPanel` for anything over a dimmed page. Use them instead of a copy.
 
 Animation: `ctx.animate_bool(id, on)`, or a multiple of `ui.style().animation_time`. A fixed number of
 seconds keeps moving for people who turned animations off.

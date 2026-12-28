@@ -6,7 +6,7 @@ use egui::{
 
 use crate::{
     GlassTheme, Radii,
-    parts::{focus_ring, group},
+    parts::{Plate, focus_ring},
 };
 
 const SIDE: f32 = 16.0;
@@ -70,12 +70,13 @@ impl List {
                 let title = RichText::new(title).size(theme.text.body).strong();
                 caption(ui, title.color(colors.text));
             }
-            let result = group(ui, 0.0, |ui| {
-                ui.set_width(width);
-                ui.spacing_mut().item_spacing.y = 0.0;
-                content(&mut ListUi { ui, first: true })
-            })
-            .inner;
+            let result = Plate::group(ui)
+                .show(ui, |ui| {
+                    ui.set_width(width);
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    content(&mut ListUi { ui, first: true })
+                })
+                .inner;
             if let Some(footer) = self.footer {
                 let footer = RichText::new(footer).size(theme.text.caption);
                 caption(ui, footer.color(colors.muted));

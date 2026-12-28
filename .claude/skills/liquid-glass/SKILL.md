@@ -12,13 +12,14 @@ and text gets hard to read. So before styling anything, decide which layer it be
 | Layer | Examples | Surface in ferriglass |
 |---|---|---|
 | The window itself | page of an app shell | `colors.page`, plain |
-| Controls and bars | button, toolbar group, tabs | `colors.glass.control` |
+| Controls and bars that float | button, toolbar group, tabs over a picture | `parts::Plate::control`: `colors.glass.control` |
 | Larger floating panels | dialog, sheet, popover, menu, tooltip | `colors.glass.panel` |
 | A pane beside the content | sidebar, inspector | `colors.material.surface`, up to the window edge, no shadow |
-| Content that groups things | card, list | `parts::group`: `colors.material.surface`, or a faint fill on another surface |
+| Content that groups things | card, list | `parts::Plate::group`: `colors.material.surface`, or a faint fill on another surface |
 | Where the page scrolls under a bar | app shell | `colors.material.edge`, only while something is under it |
 | What people type or pick in | input, textarea, checkbox | `colors.field` with a faint `colors.outline` edge |
-| Anything already on a surface | button on a card or dialog, selected row or tab | `colors.fill`, flat |
+| Controls on a page or a surface | button on a card, a dialog or the page of an app shell | `parts::Plate::control` again: `colors.fill`, flat |
+| What is selected | row, tab | `colors.fill`, flat |
 | A knob while it's held | slider, switch | `colors.glass.clear`; solid white at rest |
 | Status and decoration | badge, avatar, skeleton, separator | flat colours |
 
@@ -97,7 +98,8 @@ Common causes:
 |---|---|---|
 | Text hard to read on glass | brightness range too wide, or `glass.clear` under text | narrow `luma`, or use `glass.control` or `glass.panel` |
 | Everything looks the same | content painted as glass | move it to `surface`, `field` or a flat colour |
-| Muddy or double edges | glass on glass | `Glass::is_under`, then `colors.fill` |
+| Muddy or double edges | glass on glass | `parts::Plate` instead of `Glass` |
+| Glass on a plain page, or a flat control over a picture | the wrong `Ground` | `Ground::Page.scope` or `Ground::Open.scope` around it |
 | Dark panel vanishes into the page | tint too close to the page colour | lighten the tint, then recheck contrast |
 | Hue shifts when dimmed | brightness added or subtracted | scale towards black or white instead |
 | Corners look off when nested | same radius inside and outside | inner radius = outer radius - padding |
