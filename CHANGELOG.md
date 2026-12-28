@@ -67,3 +67,10 @@
 - Sidebar items can have a second line with `SidebarItem::help`, and long names end in "…" instead of
   being cut off.
 - Add `wheel`, which picks one value from a series by scrolling, dragging or with the arrow keys.
+- Make controls as small as those of macOS, because they looked too big for their rows and cards:
+  - Buttons and fields are 28 pt high instead of 36, switches 36 by 16 instead of 58 by 30, a slider's
+    knob 20 by 16 instead of 34 by 22, and checkboxes 16 instead of 22.
+  - They all follow `GlassTheme::control_height`. Set it to 36 for buttons as big as before, or to 44 for
+    touch.
+  - Breaking: `control_height` is 28 by default, and `radius.small` is 5.
+- Fix `Toolbar::row` running past its edge by a few points when its title is cut short.

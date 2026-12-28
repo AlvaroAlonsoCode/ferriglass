@@ -157,7 +157,7 @@ impl Default for Radii {
             card: 24.0,
             menu: 18.0,
             field: 18.0,
-            small: 7.0,
+            small: 5.0,
         }
     }
 }
@@ -169,6 +169,8 @@ pub struct GlassTheme {
     pub dark: Palette,
     pub text: TypeScale,
     pub radius: Radii,
+    /// Height of a button. Switches, sliders, checkboxes and bars keep their proportion to it, so raise
+    /// it for touch screens. The default is that of macOS.
     pub control_height: f32,
     pub padding: f32,
     /// Paint solid surfaces instead of glass.
@@ -299,7 +301,7 @@ impl Default for GlassTheme {
             },
             text: TypeScale::default(),
             radius: Radii::default(),
-            control_height: 36.0,
+            control_height: 28.0,
             padding: 18.0,
             reduce_transparency: false,
             increase_contrast: false,

@@ -138,7 +138,7 @@ fn expanding_button_reports_the_action() {
     harness.get_by_label("Add").click();
     harness.run();
     let (add, note) = (harness.get_by_label("Add"), harness.get_by_label("Note"));
-    assert!(note.rect().left() > add.rect().right() + 36.0);
+    assert!(note.rect().left() > add.rect().right() + 28.0);
     note.click();
     harness.run();
     assert_eq!(picked.get(), Some(1));
@@ -769,7 +769,7 @@ fn scroll(harness: &mut Harness<'_, Shell>, x: f32) {
 fn shell_keeps_a_safe_area_between_its_panels() {
     let mut harness = shell([1000.0, 600.0]);
     harness.run();
-    let toolbar = 64.0;
+    let toolbar = 56.0;
     let safe = |left: f32, right: f32| Rect::from_min_max(pos2(left, toolbar), pos2(right, 600.0));
     assert_eq!(harness.state().safe, safe(260.0, 1000.0));
     harness.state_mut().inspector = true;
@@ -1426,4 +1426,25 @@ fn list_rows_hold_controls_and_lead_to_more() {
     harness.get_by_label("Storage").click();
     harness.run();
     assert!(clicked.get());
+}
+
+#[test]
+fn controls_grow_with_the_control_height() {
+    let sizes = |control_height: f32| {
+        let mut harness = Harness::builder().with_size([400.0, 300.0]).build_ui(|ui| {
+            ui.add(Button::icon("★", "Star"));
+            ui.add(Switch::new(&mut true, "Wi-Fi"));
+            ui.add(Slider::new(&mut 0.5, 0.0..=1.0, "Volume"));
+        });
+        let theme = GlassTheme {
+            control_height,
+            ..Default::default()
+        };
+        theme.apply(&harness.ctx);
+        harness.run();
+        ["Star", "Wi-Fi", "Volume"].map(|label| harness.get_by_label(label).rect().height())
+    };
+    for (small, large) in sizes(28.0).into_iter().zip(sizes(56.0)) {
+        assert!((large - 2.0 * small).abs() < 0.1, "{small} and {large}");
+    }
 }

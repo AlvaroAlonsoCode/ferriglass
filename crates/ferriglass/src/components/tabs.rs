@@ -48,7 +48,7 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
             .collect();
         ui.visuals_mut().override_text_color = inherited;
         let widest = tabs.iter().map(|t| t.2.size().x).fold(0.0, f32::max);
-        let segment = widest + 32.0;
+        let segment = widest + 28.0;
         let size = vec2(segment * tabs.len() as f32 + 8.0, height);
         let (rect, mut response) = ui.allocate_exact_size(size, Sense::hover());
         let tab_rect = |i: usize| {

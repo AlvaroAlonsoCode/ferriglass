@@ -12,8 +12,10 @@
 ## 1. Tokens
 
 `GlassTheme::colors(ui)` gives the palette for the current mode, already adjusted for increased
-contrast. `GlassTheme::get(ctx)` gives sizes: `control_height`, `padding`, and two groups:
+contrast. `GlassTheme::get(ctx)` gives sizes: `padding`, and
 
+- `control_height`: a button's height, 28. Write the size of any other control as a share of it
+  (`control_height / 28.0`), so that an app for touch can make them all bigger at once.
 - `text`: `caption`, `body`, `headline`, `title`, `large_title`.
 - `radius`: `modal`, `panel`, `card`, `menu`, `field`, `small`. For something inside a rounded panel,
   `Radii::inside(outer, gap)`. Small controls are capsules: half their height.

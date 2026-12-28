@@ -90,9 +90,9 @@ impl Widget for Button {
         let theme = GlassTheme::get(ui.ctx());
         let base = theme.control_height;
         let (height, padding) = match self.size {
-            ButtonSize::Small => (base * 0.8, 12.0),
-            ButtonSize::Medium => (base, 18.0),
-            ButtonSize::Large => (base * 1.25, 24.0),
+            ButtonSize::Small => (base * 0.8, 10.0),
+            ButtonSize::Medium => (base, 14.0),
+            ButtonSize::Large => (base * 1.25, 20.0),
         };
         let height = height.max(self.min_size.y);
         let round = self.label.is_some();

@@ -38,11 +38,13 @@ impl<'a> Slider<'a> {
 impl Widget for Slider<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
         let colors = GlassTheme::colors(ui);
+        let unit = GlassTheme::get(ui.ctx()).control_height / 28.0;
+        let knob_size = vec2(20.0, 16.0) * unit;
         let width = self.width.unwrap_or(ui.spacing().slider_width.max(180.0));
         let (rect, mut response) =
-            ui.allocate_exact_size(vec2(width, 30.0), Sense::click_and_drag());
+            ui.allocate_exact_size(vec2(width, 22.0 * unit), Sense::click_and_drag());
         let (min, max) = (*self.range.start(), *self.range.end());
-        let ends = rect.left() + 18.0..=rect.right() - 18.0;
+        let ends = rect.left() + knob_size.x / 2.0..=rect.right() - knob_size.x / 2.0;
 
         let mut value = *self.value;
         if let Some(pointer) = response.interact_pointer_pos() {
@@ -71,7 +73,7 @@ impl Widget for Slider<'_> {
 
         if ui.is_rect_visible(rect) {
             let x = remap_clamp(value, min..=max, ends);
-            let track = Rect::from_center_size(rect.center(), vec2(rect.width(), 6.0));
+            let track = Rect::from_center_size(rect.center(), vec2(rect.width(), 6.0 * unit));
             let radius = track.height() / 2.0;
             let outline = Stroke::new(1.0, colors.outline);
             ui.painter()
@@ -88,7 +90,7 @@ impl Widget for Slider<'_> {
                 .animate_bool(response.id.with("hover"), response.hovered());
             let handle = Rect::from_center_size(
                 pos2(x, rect.center().y),
-                vec2(34.0, 22.0) + vec2(8.0, 8.0) * held.max(0.25 * hover),
+                knob_size + vec2(8.0, 6.0) * unit * held.max(0.25 * hover),
             );
             knob(ui, handle, held);
 

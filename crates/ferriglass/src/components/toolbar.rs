@@ -169,7 +169,7 @@ impl ToolbarRow<'_> {
         let galley = WidgetText::from(RichText::new(&title).color(color)).into_galley(
             ui,
             Some(TextWrapMode::Truncate),
-            (ui.available_width() - trailing - 16.0).max(0.0),
+            (ui.available_width() - trailing - SPACING - 16.0).max(0.0),
             font,
         );
         // As tall as a group, so that both are centred on the same line.

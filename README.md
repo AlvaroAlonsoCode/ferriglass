@@ -114,6 +114,9 @@ theme.radius.card = 20.0; // corners, by what they are for
 theme.apply(ctx);
 ```
 
+Controls are as small as those of macOS. `theme.control_height` makes buttons, fields, switches, sliders
+and checkboxes bigger together: 28 is the default, and 44 suits touch screens.
+
 ## Limits
 
 - With the glow renderer, components use solid colours.

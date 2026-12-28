@@ -27,7 +27,11 @@ impl<'a> Switch<'a> {
 impl Widget for Switch<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
         let colors = GlassTheme::colors(ui);
-        let (rect, mut response) = ui.allocate_exact_size(vec2(58.0, 30.0), Sense::click());
+        let unit = GlassTheme::get(ui.ctx()).control_height / 28.0;
+        // Easier to hit than what is painted.
+        let area = vec2(36.0, 22.0) * unit;
+        let (area, mut response) = ui.allocate_exact_size(area, Sense::click());
+        let rect = Rect::from_center_size(area.center(), vec2(36.0, 16.0) * unit);
         if response.clicked() {
             *self.on = !*self.on;
             response.mark_changed();
@@ -53,8 +57,9 @@ impl Widget for Switch<'_> {
             ui.painter()
                 .rect(rect, radius, track, outline, StrokeKind::Inside);
 
-            let size = vec2(35.0, 25.0) + vec2(5.0, 5.0) * held.max(0.3 * hover);
-            let inset = 2.5 + size.x.min(35.0) / 2.0;
+            let rest = vec2(21.0, 13.0) * unit;
+            let size = rest + vec2(5.0, 5.0) * unit * held.max(0.3 * hover);
+            let inset = (rect.height() - rest.y + rest.x) / 2.0;
             let x = lerp(rect.left() + inset..=rect.right() - inset, t);
             let handle = Rect::from_center_size(pos2(x, rect.center().y), size);
             knob(ui, handle, held);

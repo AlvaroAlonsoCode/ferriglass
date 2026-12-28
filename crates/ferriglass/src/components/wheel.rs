@@ -64,7 +64,7 @@ impl<'a, T: PartialEq + Clone> Wheel<'a, T> {
     /// one of the options shows the first one, and stays until the wheel is turned.
     pub fn show(self, ui: &mut Ui) -> Response {
         let theme = GlassTheme::get(ui.ctx());
-        let row = theme.control_height * 0.8;
+        let row = theme.control_height;
         let radius = row * 1.55;
         let size = vec2(self.width, radius * 1.9);
         let (rect, mut response) = ui.allocate_exact_size(size, Sense::click_and_drag());
