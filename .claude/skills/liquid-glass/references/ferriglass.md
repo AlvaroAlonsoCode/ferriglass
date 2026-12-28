@@ -30,7 +30,8 @@ Don't type a font size or a radius in a component; `tests/style.rs` fails if you
 | `destructive`, `destructive_text` | red background; red text on glass |
 | `fill` | flat buttons and selected or hovered rows on glass |
 | `field` | behind what people type or pick |
-| `track` | unfilled part of a slider or switch, separators, placeholders |
+| `track` | unfilled part of a slider or switch, placeholders |
+| `separator` | faint lines between rows and groups |
 | `outline` | edge of an empty field, checkbox or switch; 3:1 on the page and on a card |
 | `scrim` | dims the page behind a modal |
 | `page` | the window behind everything |

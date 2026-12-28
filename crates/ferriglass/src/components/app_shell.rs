@@ -134,7 +134,7 @@ impl ShellUi<'_> {
                 ..colors.material.surface
             };
             Glass::new(material).radius(0.0).paint(ui.painter(), rect);
-            let line = Stroke::new(1.0, colors.track);
+            let line = Stroke::new(1.0, colors.separator);
             ui.painter().vline(rect.left() + 0.5, rect.y_range(), line);
 
             let padding = GlassTheme::get(ui.ctx()).padding;
