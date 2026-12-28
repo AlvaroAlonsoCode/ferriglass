@@ -26,14 +26,14 @@ sample app, which puts them together. Last checked in December 2026.
 
 ### Window
 
-- The content fills the window; navigation floats over it. Something of the page has to show through
+- The content fills the window; navigation lies over it. Something of the page has to show through
   the sidebar, or the glass has no reason to be there.
 - A picture next to a panel goes on beneath it as a flipped, blurred copy. Its subject and its text
   stay in the part nothing covers, and the text isn't copied.
 - A row that scrolls sideways runs beneath the panels up to the window edge. At rest its first item
   lines up with the title above it.
-- A sidebar floats with a gap around it. An inspector is a pane up to the window edge, beside the
-  content.
+- Sidebars and inspectors are panes up to the window edges, with a thin line beside the content. Only
+  macOS 26 had sidebars that float with a gap around them. Groups in the toolbar do float.
 - Where content scrolls under a bar it is blurred and fades out. That is there to keep the bar
   readable, not as decoration: one per pane, and none while nothing is under the bar.
 - The selection stays highlighted in every pane that leads to what is shown.

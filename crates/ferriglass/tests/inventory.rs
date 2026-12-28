@@ -29,7 +29,7 @@ use ferriglass::components::{
     select::Select,
     separator::Separator,
     sheet::Sheet,
-    sidebar::{Sidebar, SidebarItem, sidebar_trigger},
+    sidebar::{Sidebar, SidebarItem, SidebarSide, sidebar_trigger},
     skeleton::Skeleton,
     slider::Slider,
     switch::Switch,
@@ -288,7 +288,7 @@ fn example(name: &str, ui: &mut Ui) {
                     ui.add(Checkbox::new(&mut false, "Archived"));
                 });
         }
-        "sidebar" => {
+        "sidebar" => in_window(ui, |ui| {
             Sidebar::new(&mut true).width(180.0).show(ui, |bar| {
                 bar.group("Library", |bar| {
                     bar.item(SidebarItem::new("Home").icon("🏠").selected(true));
@@ -297,22 +297,20 @@ fn example(name: &str, ui: &mut Ui) {
                     bar.item(inbox.help("2 new today"));
                 });
             });
-            let rect = ui.available_rect_before_wrap();
-            ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {
-                Sidebar::new(&mut false)
-                    .id(egui::Id::unique("closed"))
-                    .show(ui, |bar| {
-                        for (icon, name) in [
-                            ("🏠", "Home"),
-                            ("🔍", "Search"),
-                            ("✉", "Inbox"),
-                            ("⚙", "Settings"),
-                        ] {
-                            bar.item(SidebarItem::new(name).icon(icon).selected(name == "Home"));
-                        }
-                    });
-            });
-        }
+            Sidebar::new(&mut false)
+                .id(egui::Id::unique("closed"))
+                .side(SidebarSide::Right)
+                .show(ui, |bar| {
+                    for (icon, name) in [
+                        ("🏠", "Home"),
+                        ("🔍", "Search"),
+                        ("✉", "Inbox"),
+                        ("⚙", "Settings"),
+                    ] {
+                        bar.item(SidebarItem::new(name).icon(icon).selected(name == "Home"));
+                    }
+                });
+        }),
         "skeleton" => centered(ui, [236.0, 56.0], |ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 16.0;

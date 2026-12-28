@@ -71,9 +71,9 @@ of the theme come with these materials:
 | Material | Effect | For |
 |---|---|---|
 | `glass.control` | Apple's regular glass: refracts, blurs a little and adjusts the brightness | buttons and bars |
-| `glass.panel` | the same with a wider rim and more blur, for surfaces with more text | sidebars, menus, dialogs |
+| `glass.panel` | the same with a wider rim and more blur, for surfaces with more text | menus, dialogs, floating sidebars |
 | `glass.clear` | Apple's clear glass: refracts, with hardly any blur | controls over photos and video |
-| `material.surface` | frosted: blurs without refracting | cards and other content |
+| `material.surface` | frosted: blurs without refracting | sidebars, cards and other content |
 | `material.edge` | the same, without an edge or a shadow | a page that scrolls under a bar |
 
 Shapes in a `GlassContainer` [flow into each other](docs/components.md#glass-that-merges) when they come
