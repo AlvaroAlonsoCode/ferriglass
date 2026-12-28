@@ -12,6 +12,7 @@ ferriglass.workspace = true
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 egui_kittest = { workspace = true, features = ["eframe"] }
+image = { version = "0.25", default-features = false }
 
 [lints]
 workspace = true

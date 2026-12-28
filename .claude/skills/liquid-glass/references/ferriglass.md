@@ -62,7 +62,8 @@ Plate::control(ui).response(&response).paint(ui.painter(), rect);
 ```
 
 For the main action, add `.accent(colors.accent)`. For content that belongs together, `Plate::group(ui)`. For
-shapes that merge, `GlassContainer::control(ui)`.
+shapes that merge, `GlassContainer::control(ui)`. For shapes that move between steps, use `GlassFlow`
+instead of an animation of your own; "Glass that flows" in `docs/components.md` lists its mistakes to avoid.
 
 Glass painted by hand with a `Ui` on top: give the builder `.ui_stack_info(Glass::stack_info())`, which is `Ground::Surface`, or
 the controls inside won't know. `sidebar.rs` does this.

@@ -1,6 +1,6 @@
 # 8. Glass that merges is one surface with several shapes
 
-- Status: accepted
+- Status: accepted; matching shapes between frames changed by [12](0012-glass-flow.md)
 - Date: 2026-12-27
 
 ## Context

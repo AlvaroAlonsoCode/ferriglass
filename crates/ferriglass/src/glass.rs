@@ -42,6 +42,21 @@ impl Ground {
     }
 }
 
+/// Shows what is beneath as it is. With a tint it's a flat colour.
+const PLAIN: Material = Material {
+    tint: Color32::TRANSPARENT,
+    blur: 0.0,
+    refraction: 0.0,
+    bevel: 0.0,
+    dispersion: 0.0,
+    saturation: 1.0,
+    luma: [0.0, 1.0],
+    highlight: 0.0,
+    shadow: 0.0,
+    shadow_blur: 0.0,
+    fallback: Color32::TRANSPARENT,
+};
+
 /// A glass surface. Components are built from it, and it also works as a plain container.
 #[derive(Clone, Copy, Debug)]
 #[must_use = "call show or paint"]
@@ -196,8 +211,8 @@ impl Glass {
 
 /// Glass shapes that flow into each other, like drops, when they come close.
 ///
-/// They are drawn as one surface, so they never show each other through the glass. Move them a
-/// little every frame to have one come out of another.
+/// They are drawn as one surface, so they never show each other through the glass. This only draws
+/// them where they are; [`crate::GlassFlow`] also moves them.
 #[derive(Clone, Debug)]
 #[must_use = "call show or paint"]
 pub struct GlassContainer {
@@ -267,12 +282,6 @@ impl GlassContainer {
         if painter.opacity() <= 0.0 {
             return Shape::Noop;
         }
-        if let Some(fill) = self.glass.flat {
-            let part = |&(rect, radius): &Part| RectShape::filled(rect, radius, fill).into();
-            return Shape::Vec(self.parts.iter().map(part).collect());
-        }
-        let theme = GlassTheme::get(painter.ctx());
-        let solid = theme.reduce_transparency || theme.increase_contrast;
         let bounds = self
             .parts
             .iter()
@@ -282,6 +291,25 @@ impl GlassContainer {
         }
         let radius = self.parts.iter().map(|part| part.1).fold(0.0, f32::max);
         let (ctx, opacity) = (painter.ctx(), painter.opacity());
+        if let Some(fill) = self.glass.flat {
+            // See-through shapes would get darker where they overlap, so draw them as one, like glass that
+            // only has a colour.
+            let mut glass = self.glass;
+            glass.material = Material {
+                tint: fill,
+                ..PLAIN
+            };
+            if self.touching()
+                && let Some(shape) =
+                    render::glass_shape(ctx, bounds, radius, glass, opacity, &self.parts)
+            {
+                return shape;
+            }
+            let part = |&(rect, radius): &Part| RectShape::filled(rect, radius, fill).into();
+            return Shape::Vec(self.parts.iter().map(part).collect());
+        }
+        let theme = GlassTheme::get(ctx);
+        let solid = theme.reduce_transparency || theme.increase_contrast;
         if !solid
             && let Some(shape) =
                 render::glass_shape(ctx, bounds, radius, self.glass, opacity, &self.parts)
@@ -290,6 +318,31 @@ impl GlassContainer {
         }
         let plain =
             |&(rect, radius): &Part| self.glass.fallback(rect, radius, theme.increase_contrast);
-        Shape::Vec(self.parts.iter().map(plain).collect())
+        let mut shapes: Vec<Shape> = self.parts.iter().map(plain).collect();
+        if self.touching() {
+            // Cover the outlines that run through another shape.
+            let inside = |shape: &Shape| match shape {
+                Shape::Rect(outlined) if !outlined.stroke.is_empty() => {
+                    let rect = outlined.rect.shrink(outlined.stroke.width);
+                    let radius = outlined.corner_radius - outlined.stroke.width as u8;
+                    Some(RectShape::filled(rect, radius, outlined.fill).into())
+                }
+                _ => None,
+            };
+            let covers: Vec<Shape> = shapes.iter().filter_map(inside).collect();
+            shapes.extend(covers);
+        }
+        Shape::Vec(shapes)
+    }
+
+    /// Whether any two shapes are close enough to pull at each other.
+    fn touching(&self) -> bool {
+        let gap = self.glass.blend / 2.0;
+        self.parts.iter().enumerate().any(|(i, (rect, _))| {
+            let near = rect.expand(gap);
+            self.parts[i + 1..]
+                .iter()
+                .any(|(other, _)| near.intersects(*other))
+        })
     }
 }

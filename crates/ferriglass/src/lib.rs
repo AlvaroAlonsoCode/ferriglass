@@ -18,6 +18,7 @@
 
 mod batch;
 pub mod components;
+mod flow;
 mod glass;
 pub mod parts;
 mod render;
@@ -25,6 +26,7 @@ mod theme;
 
 pub use egui;
 pub use egui_wgpu;
+pub use flow::{FlowShape, FlowUi, GlassFlow};
 pub use glass::{Glass, GlassContainer, Ground};
 pub use render::{install, install_with, is_installed, share_texture, unshare_texture};
 pub use theme::{

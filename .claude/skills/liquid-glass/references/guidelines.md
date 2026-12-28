@@ -110,6 +110,7 @@ sample app, which puts them together. Last checked in December 2026.
 | Select | a button, not a field; `inline` in a row of a list |
 | Badge, avatar | flat; readable without its colour |
 | Glass shapes close together | one `GlassContainer`, so they merge instead of showing each other; same material for all |
+| A control that turns into another, or lets one out | `GlassFlow`, with the same name for the shape that stays; `content` for what stays on it; the settled steps are what people read, so check those first |
 | One value from an ordered series | `Wheel`; a select when people should see every option |
 | A few related icon actions | `ExpandingButton`; a menu once they need words |
 

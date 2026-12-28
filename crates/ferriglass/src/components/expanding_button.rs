@@ -1,16 +1,16 @@
-use egui::{
-    Direction, Rect, Response, Sense, Stroke, Ui, UiBuilder, Vec2, emath::easing::cubic_out, lerp,
-    vec2,
-};
+use egui::{Direction, Rect, Response, Sense, Stroke, Ui, Vec2, emath::easing::cubic_out, vec2};
 
 use super::button::Button;
 use super::tooltip::tooltip;
-use crate::{GlassContainer, GlassTheme};
+use crate::{GlassFlow, GlassTheme};
 
 /// Between two buttons once they are out.
 const GAP: f32 = 10.0;
 /// How far the glass stretches between two buttons before it breaks.
 const STRETCH: f32 = 16.0;
+/// How long that takes, as a multiple of egui's animation time.
+const TIME: f32 = 3.0;
+const TRIGGER: &str = "trigger";
 
 /// A round button whose actions flow out of it like drops, and back in after a choice.
 ///
@@ -53,7 +53,7 @@ impl<'a> ExpandingButton<'a> {
         let colors = GlassTheme::colors(ui);
         let size = GlassTheme::get(ui.ctx()).control_height;
         let id = ui.make_persistent_id(("expanding button", &self.label));
-        let time = ui.style().animation_time * 3.0;
+        let time = ui.style().animation_time * TIME;
         let out = ui
             .ctx()
             .animate_bool_with_time_and_easing(id, *self.open, time, cubic_out);
@@ -64,8 +64,9 @@ impl<'a> ExpandingButton<'a> {
             Direction::TopDown => Vec2::DOWN,
             Direction::BottomUp => Vec2::UP,
         };
-        let step = (size + GAP) * out;
-        let length = step * self.actions.len() as f32;
+        // The room grows along with the glass.
+        let step = size + GAP;
+        let length = step * self.actions.len() as f32 * out;
         let (area, _) =
             ui.allocate_exact_size(Vec2::splat(size) + along.abs() * length, Sense::hover());
         let start = area.center() - along * length / 2.0;
@@ -73,40 +74,39 @@ impl<'a> ExpandingButton<'a> {
             |i: usize| Rect::from_center_size(start + along * step * i as f32, Vec2::splat(size));
 
         let mut picked = None;
-        // Apart at rest, so each is round again.
-        let container = GlassContainer::control(ui).spacing(lerp(STRETCH..=0.0, out));
-        container.show(ui, |ui, glass| {
-            // Below the trigger, which they come out of.
-            if out > 0.0 {
-                for i in (0..self.actions.len()).rev() {
-                    glass.add(place(i + 1), size);
-                }
-            }
-            glass.add(place(0), size);
-
-            let icon = if *self.open { "" } else { &self.icon };
-            let trigger = icon_button(ui, place(0), id, 1.0, icon, &self.label);
-            if *self.open {
-                let stroke = Stroke::new(1.8, colors.text);
-                for arm in [vec2(5.0, 5.0), vec2(5.0, -5.0)] {
-                    let center = place(0).center();
-                    ui.painter()
-                        .line_segment([center - arm, center + arm], stroke);
-                }
-            }
-            if trigger.clicked() {
-                *self.open = !*self.open;
-            }
-            if out > 0.0 {
-                for (i, (icon, label)) in self.actions.iter().enumerate() {
-                    let id = id.with(i);
-                    let action = icon_button(ui, place(i + 1), id, out.powi(3), icon, label);
-                    // While they move they still cover each other.
-                    if action.clicked() && out >= 1.0 {
-                        picked = Some(i);
-                        *self.open = false;
-                        trigger.request_focus();
+        let open = *self.open;
+        let flow = GlassFlow::new(&self.label, open)
+            .stretch(STRETCH)
+            .time(TIME);
+        flow.show(ui, |flow| {
+            let trigger = flow.shape(TRIGGER, place(0)).content("icon").show(|ui| {
+                let icon = if open { "" } else { &self.icon };
+                let trigger = icon_button(ui, icon, &self.label);
+                if open {
+                    let stroke = Stroke::new(1.8, colors.text);
+                    let center = trigger.rect.center();
+                    for arm in [vec2(5.0, 5.0), vec2(5.0, -5.0)] {
+                        ui.painter()
+                            .line_segment([center - arm, center + arm], stroke);
                     }
+                }
+                trigger
+            });
+            if trigger.clicked() {
+                *self.open = !open;
+            }
+            if !open {
+                return;
+            }
+            // While they move they still cover each other.
+            let settled = flow.progress() >= 1.0;
+            for (i, (icon, label)) in self.actions.iter().enumerate() {
+                let shape = flow.shape(i, place(i + 1)).from(TRIGGER);
+                let action = shape.show(|ui| icon_button(ui, icon, label));
+                if action.clicked() && settled {
+                    picked = Some(i);
+                    *self.open = false;
+                    trigger.request_focus();
                 }
             }
         });
@@ -114,16 +114,7 @@ impl<'a> ExpandingButton<'a> {
     }
 }
 
-fn icon_button(
-    ui: &mut Ui,
-    rect: Rect,
-    id: egui::Id,
-    opacity: f32,
-    icon: &str,
-    label: &str,
-) -> Response {
-    let mut ui = ui.new_child(UiBuilder::new().max_rect(rect).id_salt(id));
-    ui.multiply_opacity(opacity);
+fn icon_button(ui: &mut Ui, icon: &str, label: &str) -> Response {
     let response = ui.add(Button::icon(icon, label).ghost());
     tooltip(&response, label);
     response

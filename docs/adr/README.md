@@ -15,3 +15,4 @@ the [template](template.md) and mark the old one as superseded. Routine changes 
 9. [The sidebar is docked by default](0009-docked-sidebar.md)
 10. [Content is as flat and as quiet as on macOS](0010-quiet-content.md)
 11. [What a control lies on decides whether it is glass](0011-ground.md)
+12. [Shapes that flow are matched by name](0012-glass-flow.md)
