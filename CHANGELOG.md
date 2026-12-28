@@ -92,7 +92,16 @@
   - Text fields have small corners instead of being capsules, and `radius.field` is 6 instead of 12.
   - The edges of empty fields, checkboxes and switches are much fainter, and a slider has none. Set
     `increase_contrast` for strong ones.
-  - Add `parts::capsule` and `parts::group`.
   - Breaking: `Glass::is_under` is also true on frosted surfaces, such as a card.
 - Fix a `list` in a horizontal layout, which put its title beside the rows.
 - Add the `flow` example, a focus timer whose glass flows from each step into the next.
+- Decide in one place whether a control is glass or flat:
+  - `Ground` says what a `Ui` lies on: open ground such as a picture, a plain page or a surface. The nearest
+    one counts, so controls on a picture within a card can be glass again with `Ground::Open.scope`.
+  - `parts::Plate` paints the background of a control or a group to match, and `GlassContainer::control` does
+    it for shapes that merge. Both are there for your own components too.
+  - A `toolbar` on a card, a dialog or a page is flat instead of glass on glass.
+  - Breaking: controls on the page of an `AppShell` are flat. Wrap them in `Ground::Open.scope` where the page
+    shows a picture. The overlay of a `hero` is already open.
+  - Breaking: `parts::capsule` and `parts::group` are gone. Use `Plate::control` and `Plate::group`, or copy
+    the components that use them again.

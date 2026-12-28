@@ -5,10 +5,42 @@ use egui::{
 
 use crate::{
     GlassTheme, Material,
+    parts::Plate,
     render::{self, MAX_PARTS, Part},
 };
 
 const TAG: &str = "ferriglass";
+
+/// What a `Ui` lies on, which decides whether controls there are glass. The nearest one counts, so a
+/// picture on a card can be [`Ground::Open`] again.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Ground {
+    /// A wallpaper, a picture or a page that scrolls beneath. Controls float over it as glass.
+    #[default]
+    Open,
+    /// Plain content. Controls are flat, and groups such as cards are frosted.
+    Page,
+    /// A card, a pane or a panel, glass or frosted. Controls are flat, and groups are a faint fill.
+    Surface,
+}
+
+impl Ground {
+    pub fn of(ui: &Ui) -> Self {
+        let mut parents = ui.stack().iter();
+        let nearest = parents.find_map(|parent| parent.tags().get_downcast::<Self>(TAG));
+        nearest.copied().unwrap_or_default()
+    }
+
+    /// Run `content` on this ground. It paints nothing itself.
+    pub fn scope<R>(self, ui: &mut Ui, content: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
+        ui.scope_builder(UiBuilder::new().ui_stack_info(self.stack_info()), content)
+    }
+
+    /// The same for a `Ui` that you build yourself.
+    pub fn stack_info(self) -> UiStackInfo {
+        UiStackInfo::default().with_tag_value(TAG, self)
+    }
+}
 
 /// A glass surface. Components are built from it, and it also works as a plain container.
 #[derive(Clone, Copy, Debug)]
@@ -20,6 +52,8 @@ pub struct Glass {
     pub(crate) mirror: Option<f32>,
     pub(crate) fade: f32,
     pub(crate) blend: f32,
+    /// Painted instead of the glass where glass doesn't belong.
+    pub(crate) flat: Option<Color32>,
     opening: Option<(Rect, f32)>,
 }
 
@@ -32,6 +66,7 @@ impl Glass {
             mirror: None,
             fade: 0.0,
             blend: 0.0,
+            flat: None,
             opening: None,
         }
     }
@@ -67,16 +102,16 @@ impl Glass {
         self
     }
 
-    /// Whether `ui` is on a surface already, glass or frosted. Glass is for what floats over the page,
-    /// so controls there should paint a flat colour instead.
+    /// Whether controls in `ui` should be flat: on any [`Ground`] but the open one.
+    /// [`crate::parts::Plate`] takes care of it.
     pub fn is_under(ui: &Ui) -> bool {
-        ui.stack().iter().any(|parent| parent.tags().contains(TAG))
+        Ground::of(ui) != Ground::Open
     }
 
-    /// Pass it to the builder of a `Ui` that you place on a surface yourself, for [`Self::is_under`].
-    /// [`Self::show`] already does.
+    /// Pass it to the builder of a `Ui` that you place on a surface yourself. [`Self::show`] already
+    /// does.
     pub fn stack_info() -> UiStackInfo {
-        UiStackInfo::default().with_tag(TAG)
+        Ground::Surface.stack_info()
     }
 
     /// Paint the glass at `rect`, over everything painted so far.
@@ -119,6 +154,9 @@ impl Glass {
         let radius = radius.min(rect.size().min_elem() / 2.0).max(0.0);
         if painter.opacity() <= 0.0 || !rect.is_positive() {
             return Shape::Noop;
+        }
+        if let Some(fill) = self.flat {
+            return RectShape::filled(rect, radius, fill).into();
         }
         let theme = GlassTheme::get(painter.ctx());
         if !theme.reduce_transparency
@@ -176,6 +214,16 @@ impl GlassContainer {
         .spacing(12.0)
     }
 
+    /// For the shapes of a control: glass, or flat where glass doesn't belong. See
+    /// [`crate::parts::Plate`].
+    pub fn control(ui: &Ui) -> Self {
+        Self {
+            glass: Plate::control(ui).glass(),
+            parts: Vec::new(),
+        }
+        .spacing(12.0)
+    }
+
     /// Shapes closer than this join. At 0 they only do when they touch.
     pub fn spacing(mut self, spacing: f32) -> Self {
         // Two edges meet halfway once each has moved a quarter of the blend.
@@ -218,6 +266,10 @@ impl GlassContainer {
     pub fn shape(&self, painter: &Painter) -> Shape {
         if painter.opacity() <= 0.0 {
             return Shape::Noop;
+        }
+        if let Some(fill) = self.glass.flat {
+            let part = |&(rect, radius): &Part| RectShape::filled(rect, radius, fill).into();
+            return Shape::Vec(self.parts.iter().map(part).collect());
         }
         let theme = GlassTheme::get(painter.ctx());
         let solid = theme.reduce_transparency || theme.increase_contrast;

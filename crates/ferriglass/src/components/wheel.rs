@@ -1,11 +1,14 @@
 use std::sync::Arc;
 
 use egui::{
-    EventFilter, FontId, Galley, Key, Rect, Response, Role, Sense, TextWrapMode, Ui, Vec2,
-    WidgetInfo, WidgetText, accesskit::Action, vec2,
+    EventFilter, FontId, Galley, Key, Rect, Response, Role, Sense, StrokeKind, TextWrapMode, Ui,
+    Vec2, WidgetInfo, WidgetText, accesskit::Action, vec2,
 };
 
-use crate::{GlassTheme, parts::capsule};
+use crate::{
+    GlassTheme,
+    parts::{Plate, focus_ring},
+};
 
 /// The wheel is a drum seen from the front, with this angle between values.
 const ANGLE: f32 = 0.6;
@@ -93,7 +96,12 @@ impl<'a, T: PartialEq + Clone> Wheel<'a, T> {
 
         if ui.is_rect_visible(rect) {
             let middle = Rect::from_center_size(rect.center(), vec2(rect.width(), row));
-            capsule(ui, &response, middle);
+            Plate::control(ui)
+                .response(&response)
+                .paint(ui.painter(), middle);
+            if response.has_focus() {
+                focus_ring(ui, middle, middle.height() / 2.0, StrokeKind::Inside);
+            }
             self.paint_values(ui, rect, radius, turned);
         }
         response

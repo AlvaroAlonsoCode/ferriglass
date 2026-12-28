@@ -66,8 +66,9 @@ by default.
 
 ### Build your own
 
-Start from `ferriglass::Glass`, and use `Glass::is_under` to stay flat on a card or on other glass. The colours
-of the theme come with these materials:
+Use `parts::Plate` for the background of a control or a group. It [knows what it lies on](docs/components.md#glass-or-flat),
+so it's glass over a picture and flat on a card. For a surface that is always glass, start from
+`ferriglass::Glass` and one of the materials in the colours of the theme:
 
 | Material | Effect | For |
 |---|---|---|

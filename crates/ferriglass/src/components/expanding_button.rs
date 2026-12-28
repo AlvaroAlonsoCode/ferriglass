@@ -5,7 +5,7 @@ use egui::{
 
 use super::button::Button;
 use super::tooltip::tooltip;
-use crate::{Glass, GlassContainer, GlassTheme};
+use crate::{GlassContainer, GlassTheme};
 
 /// Between two buttons once they are out.
 const GAP: f32 = 10.0;
@@ -72,9 +72,10 @@ impl<'a> ExpandingButton<'a> {
         let place =
             |i: usize| Rect::from_center_size(start + along * step * i as f32, Vec2::splat(size));
 
-        let on_glass = Glass::is_under(ui);
         let mut picked = None;
-        let mut content = |ui: &mut Ui, glass: &mut GlassContainer| {
+        // Apart at rest, so each is round again.
+        let container = GlassContainer::control(ui).spacing(lerp(STRETCH..=0.0, out));
+        container.show(ui, |ui, glass| {
             // Below the trigger, which they come out of.
             if out > 0.0 {
                 for i in (0..self.actions.len()).rev() {
@@ -82,12 +83,6 @@ impl<'a> ExpandingButton<'a> {
                 }
             }
             glass.add(place(0), size);
-            if on_glass {
-                let fill = colors.fill;
-                for i in 0..=if out > 0.0 { self.actions.len() } else { 0 } {
-                    ui.painter().rect_filled(place(i), size / 2.0, fill);
-                }
-            }
 
             let icon = if *self.open { "" } else { &self.icon };
             let trigger = icon_button(ui, place(0), id, 1.0, icon, &self.label);
@@ -114,15 +109,7 @@ impl<'a> ExpandingButton<'a> {
                     }
                 }
             }
-        };
-        let mut container = GlassContainer::new(colors.glass.control)
-            // Apart at rest, so each is round again.
-            .spacing(lerp(STRETCH..=0.0, out));
-        if on_glass {
-            content(ui, &mut container);
-        } else {
-            container.show(ui, content);
-        }
+        });
         picked
     }
 }

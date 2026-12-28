@@ -3,7 +3,10 @@ use egui::{
     pos2, vec2,
 };
 
-use crate::{Glass, GlassTheme, parts::focus_ring};
+use crate::{
+    GlassTheme,
+    parts::{Plate, focus_ring, states},
+};
 
 /// A segmented control with a thumb that slides to the selected tab.
 #[must_use = "call show"]
@@ -58,13 +61,7 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
             )
         };
 
-        if Glass::is_under(ui) {
-            ui.painter().rect_filled(rect, height / 2.0, colors.fill);
-        } else {
-            Glass::new(colors.glass.control)
-                .radius(height)
-                .paint(ui.painter(), rect);
-        }
+        Plate::control(ui).paint(ui.painter(), rect);
 
         // Only the current tab takes the focus, and the arrow keys pick another one.
         let id = response.id;
@@ -107,9 +104,7 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
                 focused = Some(tab_rect(i));
             }
             let current = *self.selected == *value;
-            let ctx = ui.ctx();
-            let hover = ctx.animate_bool(tab.id.with("hover"), tab.hovered());
-            let press = ctx.animate_bool(tab.id.with("press"), tab.is_pointer_button_down_on());
+            let (hover, press) = states(&tab);
             let fill = colors.fill.gamma_multiply(0.6 * hover + 0.6 * press);
             ui.painter().rect_filled(tab_rect(i), height / 2.0, fill);
             tab.widget_info(|| WidgetInfo::selected(Role::Tab, ui.is_enabled(), current, label));

@@ -1,6 +1,6 @@
 use egui::{InnerResponse, RichText, Ui, WidgetText};
 
-use crate::{Glass, GlassTheme, Material, parts::group};
+use crate::{Glass, GlassTheme, Material, parts::Plate};
 
 /// A panel for content, with an optional title and description. It's frosted rather than liquid
 /// glass, which is best kept for controls and navigation.
@@ -72,7 +72,7 @@ impl Card {
                 .radius(theme.radius.card)
                 .inner_margin(theme.padding)
                 .show(ui, body),
-            None => group(ui, theme.padding, body),
+            None => Plate::group(ui).inner_margin(theme.padding).show(ui, body),
         }
     }
 }

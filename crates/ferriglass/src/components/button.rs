@@ -1,9 +1,12 @@
 use egui::{
-    Color32, FontId, Response, Role, Sense, StrokeKind, TextWrapMode, Ui, Vec2, Widget, WidgetInfo,
+    FontId, Response, Role, Sense, StrokeKind, TextWrapMode, Ui, Vec2, Widget, WidgetInfo,
     WidgetText, vec2,
 };
 
-use crate::{Glass, GlassTheme, parts::focus_ring};
+use crate::{
+    GlassTheme,
+    parts::{Plate, focus_ring, states},
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ButtonVariant {
@@ -123,42 +126,22 @@ impl Widget for Button {
         response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), &label));
 
         if ui.is_rect_visible(rect) {
-            let hover = ui
-                .ctx()
-                .animate_bool(response.id.with("hover"), response.hovered());
-            let press = ui.ctx().animate_bool(
-                response.id.with("press"),
-                response.is_pointer_button_down_on(),
-            );
+            let (hover, press) = states(&response);
             let (accent, text) = match self.variant {
                 ButtonVariant::Glass | ButtonVariant::Ghost => (None, colors.text),
                 ButtonVariant::Prominent => (Some(colors.accent), colors.on_accent),
                 ButtonVariant::Destructive => (Some(colors.destructive), colors.on_accent),
             };
-            let mut material = match accent {
-                Some(color) => colors.glass.control.accented(color),
-                None => colors.glass.control,
-            };
-            material.highlight = (material.highlight + 0.35 * hover).min(1.0);
-            material.blur *= 1.0 - 0.5 * press;
-
             let shape = rect.shrink(1.5 * press);
-            let ghost = self.variant == ButtonVariant::Ghost;
-            if ghost {
+            if self.variant == ButtonVariant::Ghost {
                 let fill = colors.fill.gamma_multiply(hover + 0.5 * press);
                 ui.painter().rect_filled(shape, height / 2.0, fill);
-            } else if Glass::is_under(ui) {
-                let fill =
-                    accent.unwrap_or(colors.fill.gamma_multiply(1.0 + 0.5 * hover + 0.5 * press));
-                ui.painter().rect_filled(shape, height / 2.0, fill);
             } else {
-                Glass::new(material)
-                    .radius(height)
-                    .paint(ui.painter(), shape);
-            }
-            if !ghost && hover > 0.0 {
-                let glow = Color32::from_white_alpha((16.0 * hover + 14.0 * press) as u8);
-                ui.painter().rect_filled(shape, height / 2.0, glow);
+                let mut plate = Plate::control(ui).response(&response);
+                if let Some(color) = accent {
+                    plate = plate.accent(color);
+                }
+                plate.paint(ui.painter(), shape);
             }
             if response.has_focus() {
                 focus_ring(ui, shape, height / 2.0, StrokeKind::Outside);

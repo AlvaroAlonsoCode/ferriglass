@@ -54,6 +54,14 @@ fn problems(source: &str) -> Vec<String> {
             found.push("a focus ring; use `parts::focus_ring`".into());
         }
     }
+    for choice in ["is_under(", ".glass.control"] {
+        if source.contains(choice) {
+            let choice = choice.trim_start_matches('.');
+            found.push(format!(
+                "`{choice}`; `parts::Plate` decides where glass goes"
+            ));
+        }
+    }
     if source.contains("TextStyle::") {
         found.push("a text style of egui; use the sizes in `GlassTheme::text`".into());
     }
@@ -82,6 +90,8 @@ fn typed_sizes_are_found() {
         "p.rect_filled(Rect::from_min_size(a, b), 7.0, c)",
         "p.rect_stroke(r, h, Stroke::new(2.0, colors.accent), k)",
         "TextStyle::Button",
+        "if Glass::is_under(ui) {}",
+        "Glass::new(colors.glass.control)",
     ] {
         assert_eq!(problems(bad).len(), 1, "{bad}");
     }

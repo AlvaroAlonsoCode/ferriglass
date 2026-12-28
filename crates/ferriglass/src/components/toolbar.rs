@@ -6,13 +6,14 @@ use egui::{
 use super::button::Button;
 use super::dropdown_menu::{DropdownMenu, MenuItem};
 use super::tooltip::tooltip;
-use crate::{Glass, GlassTheme};
+use crate::{GlassTheme, parts::Plate};
 
 const SPACING: f32 = 8.0;
 /// What a long title keeps before actions start to move into the menu.
 const MIN_TITLE: f32 = 96.0;
 
-/// A glass capsule that holds a row of controls, usually ghost buttons.
+/// A capsule that holds a row of controls, usually ghost buttons. It's glass where it floats, and flat
+/// on a card or a plain page.
 #[derive(Default)]
 #[must_use = "call show"]
 pub struct Toolbar;
@@ -23,9 +24,7 @@ impl Toolbar {
     }
 
     pub fn show<R>(self, ui: &mut Ui, content: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
-        let colors = GlassTheme::colors(ui);
-        Glass::new(colors.glass.control)
-            .radius(f32::INFINITY)
+        Plate::control(ui)
             .inner_margin(Margin::same(4))
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing = vec2(2.0, 0.0);

@@ -2,12 +2,12 @@
 //! still needs them.
 
 use egui::{
-    Area, Color32, Context, Frame, Id, InnerResponse, Margin, Modal, Popup, Rect, Response,
-    RichText, ScrollArea, Shadow, Stroke, StrokeKind, Ui, WidgetText, emath::easing::cubic_out,
-    epaint::RectShape, layers::ShapeIdx, lerp,
+    Area, Color32, Context, Frame, Id, InnerResponse, Margin, Modal, Painter, Popup, Rect,
+    Response, RichText, ScrollArea, Shadow, Stroke, StrokeKind, Ui, WidgetText,
+    emath::easing::cubic_out, epaint::RectShape, layers::ShapeIdx, lerp,
 };
 
-use crate::{Glass, GlassTheme};
+use crate::{Glass, GlassTheme, Ground, Material};
 
 /// Shows that a control has the keyboard focus. Use [`StrokeKind::Inside`] where a panel would cut
 /// off a ring around the control.
@@ -33,62 +33,133 @@ pub fn field(ui: &Ui, background: ShapeIdx, response: &Response, radius: f32) {
     }
 }
 
-/// The background of a control that isn't typed in: glass over the page, and flat on a surface.
-pub fn capsule(ui: &Ui, response: &Response, rect: Rect) {
-    let colors = GlassTheme::colors(ui);
-    let radius = rect.height() / 2.0;
-    let hover = ui
-        .ctx()
-        .animate_bool(response.id.with("hover"), response.hovered());
-    let press = ui.ctx().animate_bool(
-        response.id.with("press"),
-        response.is_pointer_button_down_on(),
-    );
-    let light = 0.5 * hover + 0.5 * press;
-    if Glass::is_under(ui) {
-        let fill = colors.fill.gamma_multiply(1.0 + light);
-        ui.painter().rect_filled(rect, radius, fill);
-    } else {
-        Glass::new(colors.glass.control)
-            .radius(radius)
-            .paint(ui.painter(), rect);
-        let fill = colors.fill.gamma_multiply(light);
-        ui.painter().rect_filled(rect, radius, fill);
-    }
-    if response.has_focus() {
-        focus_ring(ui, rect, radius, StrokeKind::Inside);
-    }
+/// How much a control is hovered and pressed, from 0 to 1.
+pub fn states(response: &Response) -> (f32, f32) {
+    let (ctx, id) = (&response.ctx, response.id);
+    let hover = ctx.animate_bool(id.with("hover"), response.hovered());
+    let pressed = response.is_pointer_button_down_on();
+    (hover, ctx.animate_bool(id.with("press"), pressed))
 }
 
-/// Content that belongs together: frosted over the page, and a faint fill on another surface, where
-/// frosting wouldn't show.
-pub fn group<R>(
-    ui: &mut Ui,
-    margin: impl Into<Margin>,
-    content: impl FnOnce(&mut Ui) -> R,
-) -> InnerResponse<R> {
-    let colors = GlassTheme::colors(ui);
-    let theme = GlassTheme::get(ui.ctx());
-    let radius = theme.radius.card;
-    let result = if Glass::is_under(ui) {
-        Frame::NONE
-            .fill(colors.fill.gamma_multiply(0.35))
-            .corner_radius(radius)
-            .inner_margin(margin)
-            .show(ui, content)
-    } else {
-        Glass::new(colors.material.surface)
-            .radius(radius)
-            .inner_margin(margin)
-            .show(ui, content)
-    };
-    if theme.increase_contrast {
-        let edge = Stroke::new(1.0, colors.separator);
-        let rect = result.response.rect;
-        ui.painter()
-            .rect_stroke(rect, radius, edge, StrokeKind::Inside);
+/// The background of a control or a group. It looks at the [`Ground`] it lies on, so that glass only
+/// goes where something floats. Use [`Glass`] for what is always glass, such as a menu.
+#[derive(Clone, Copy, Debug)]
+#[must_use = "call show or paint"]
+pub struct Plate {
+    glass: Glass,
+    accent: Option<Color32>,
+    hover: f32,
+    press: f32,
+    edge: Option<Stroke>,
+    radius: f32,
+}
+
+impl Plate {
+    /// For a button, a bar and anything else people press: glass on open ground, and otherwise flat.
+    /// It's a capsule by default.
+    pub fn control(ui: &Ui) -> Self {
+        let colors = GlassTheme::colors(ui);
+        let flat = Ground::of(ui) != Ground::Open;
+        let plate = Self::new(colors.glass.control, flat.then_some(colors.fill));
+        plate.radius(f32::INFINITY)
     }
-    result
+
+    /// For content that belongs together: frosted, and a faint fill on another surface, where frosting
+    /// wouldn't show.
+    pub fn group(ui: &Ui) -> Self {
+        let colors = GlassTheme::colors(ui);
+        let theme = GlassTheme::get(ui.ctx());
+        let flat = Ground::of(ui) == Ground::Surface;
+        let fill = colors.fill.gamma_multiply(0.35);
+        let mut plate = Self::new(colors.material.surface, flat.then_some(fill));
+        if theme.increase_contrast {
+            plate.edge = Some(Stroke::new(1.0, colors.separator));
+        }
+        plate.radius(theme.radius.card)
+    }
+
+    fn new(material: Material, flat: Option<Color32>) -> Self {
+        let mut glass = Glass::new(material);
+        glass.flat = flat;
+        Self {
+            glass,
+            accent: None,
+            hover: 0.0,
+            press: 0.0,
+            edge: None,
+            radius: 0.0,
+        }
+    }
+
+    /// Coloured, for the main action or a destructive one.
+    pub fn accent(mut self, color: Color32) -> Self {
+        self.accent = Some(color);
+        self
+    }
+
+    /// Clamped to half of the shorter side, so a large value gives a capsule.
+    pub fn radius(mut self, radius: f32) -> Self {
+        self.radius = radius;
+        self.glass = self.glass.radius(radius);
+        self
+    }
+
+    pub fn inner_margin(mut self, margin: impl Into<Margin>) -> Self {
+        self.glass = self.glass.inner_margin(margin);
+        self
+    }
+
+    /// Light up while the control is hovered or pressed.
+    pub fn response(mut self, response: &Response) -> Self {
+        (self.hover, self.press) = states(response);
+        self
+    }
+
+    /// Paint it at `rect`, over everything painted so far.
+    pub fn paint(&self, painter: &Painter, rect: Rect) {
+        self.glass().paint(painter, rect);
+        // A flat grey already gets stronger by itself.
+        let lights_up = self.glass.flat.is_none() || self.accent.is_some();
+        if lights_up && self.hover + self.press > 0.0 {
+            let glow = Color32::from_white_alpha((16.0 * self.hover + 14.0 * self.press) as u8);
+            painter.rect_filled(rect, self.radius_in(rect), glow);
+        }
+        self.paint_edge(painter, rect);
+    }
+
+    /// Lay out `content` and put this behind it.
+    pub fn show<R>(self, ui: &mut Ui, content: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
+        let result = self.glass().show(ui, content);
+        self.paint_edge(ui.painter(), result.response.rect);
+        result
+    }
+
+    fn paint_edge(&self, painter: &Painter, rect: Rect) {
+        if let Some(edge) = self.edge {
+            painter.rect_stroke(rect, self.radius_in(rect), edge, StrokeKind::Inside);
+        }
+    }
+
+    fn radius_in(&self, rect: Rect) -> f32 {
+        self.radius.min(rect.size().min_elem() / 2.0).max(0.0)
+    }
+
+    /// With the accent and the states applied.
+    pub(crate) fn glass(&self) -> Glass {
+        let mut glass = self.glass;
+        if let Some(fill) = &mut glass.flat {
+            let light = 1.0 + 0.5 * self.hover + 0.5 * self.press;
+            *fill = self.accent.unwrap_or(fill.gamma_multiply(light));
+        }
+        let mut material = glass.material;
+        if let Some(color) = self.accent {
+            material = material.accented(color);
+        }
+        material.highlight = (material.highlight + 0.35 * self.hover).min(1.0);
+        material.blur *= 1.0 - 0.5 * self.press;
+        glass.material = material;
+        glass
+    }
 }
 
 /// How far the popup of `trigger` has opened, from 0 to 1, for [`Glass::opening`]. Call it every

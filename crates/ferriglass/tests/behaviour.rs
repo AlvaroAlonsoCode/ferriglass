@@ -2,13 +2,13 @@ mod common;
 
 use std::cell::{Cell, RefCell};
 
-use egui::{Color32, Key, Rect, Theme, pos2, vec2};
+use egui::{Color32, Key, Rect, Shape, Theme, Ui, pos2, vec2};
 use egui_kittest::{
     Harness, HarnessBuilder,
     kittest::{NodeT as _, Queryable as _},
 };
 use ferriglass::{
-    Glass, GlassContainer, GlassTheme,
+    Glass, GlassContainer, GlassTheme, Ground,
     components::{
         app_shell::AppShell,
         button::Button,
@@ -220,6 +220,117 @@ fn wheel_keeps_the_page_still() {
     assert_eq!(top.get(), 0.0);
     scroll(&mut harness, wheel.center_bottom() + vec2(0.0, 40.0));
     assert!(top.get() > 0.0, "elsewhere the page does scroll");
+}
+
+/// How many pieces of glass `ui` paints on a given ground.
+fn glass_on(ground: Ground, ui: impl Fn(&mut Ui)) -> usize {
+    fn count(shape: &Shape) -> usize {
+        match shape {
+            Shape::Callback(_) => 1,
+            Shape::Vec(shapes) => shapes.iter().map(count).sum(),
+            _ => 0,
+        }
+    }
+    let found = Cell::new(0);
+    let mut harness: Harness<'_> = common::builder([400.0, 300.0], Theme::Light).build_ui(|root| {
+        let before = root.painter().add(Shape::Noop);
+        ground.scope(root, |root| ui(root));
+        let layer = root.layer_id();
+        let after = root.painter().add(Shape::Noop);
+        found.set(root.ctx().graphics(|graphics| {
+            let shapes = graphics.get(layer).unwrap().all_entries();
+            let painted = shapes
+                .enumerate()
+                .filter(|(i, _)| (before.0..after.0).contains(i));
+            painted.map(|(_, clipped)| count(&clipped.shape)).sum()
+        }));
+    });
+    harness.run_steps(3);
+    drop(harness);
+    found.get()
+}
+
+#[test]
+fn controls_are_only_glass_on_open_ground() {
+    type Paint = fn(&mut Ui);
+    let controls: [(&str, Paint); 6] = [
+        ("button", |ui| {
+            ui.add(Button::new("Save"));
+        }),
+        ("prominent button", |ui| {
+            ui.add(Button::new("Save").prominent());
+        }),
+        ("tabs", |ui| {
+            Tabs::new(&mut 0).tab(0, "Day").tab(1, "Week").show(ui);
+        }),
+        ("select", |ui| {
+            Select::new(&mut 0, "Fruit").option(0, "Apple").show(ui);
+        }),
+        ("toolbar", |ui| {
+            Toolbar::new().show(ui, |ui| ui.add(Button::new("Undo").ghost()));
+        }),
+        ("expanding button", |ui| {
+            let mut open = true;
+            let button = ExpandingButton::new(&mut open, "+", "Add").action("a", "Photo");
+            button.show(ui);
+        }),
+    ];
+    for (name, control) in controls {
+        assert_eq!(glass_on(Ground::Open, control), 1, "{name}");
+        assert_eq!(glass_on(Ground::Page, control), 0, "{name} on a page");
+        assert_eq!(glass_on(Ground::Surface, control), 0, "{name} on a surface");
+    }
+    // Frosted, except where that wouldn't show.
+    let card: Paint = |ui| {
+        Card::new().show(ui, |ui| ui.label("Text"));
+    };
+    assert_eq!(glass_on(Ground::Open, card), 1);
+    assert_eq!(glass_on(Ground::Page, card), 1);
+    assert_eq!(glass_on(Ground::Surface, card), 0);
+}
+
+#[test]
+fn the_nearest_ground_counts() {
+    let harness = Harness::new_ui(|ui| {
+        assert_eq!(Ground::of(ui), Ground::Open);
+        Card::new().show(ui, |ui| {
+            assert_eq!(Ground::of(ui), Ground::Surface);
+            Ground::Open.scope(ui, |ui| {
+                assert_eq!(Ground::of(ui), Ground::Open);
+                assert!(!Glass::is_under(ui));
+                Card::new().show(ui, |ui| assert_eq!(Ground::of(ui), Ground::Surface));
+            });
+            assert_eq!(Ground::of(ui), Ground::Surface);
+        });
+    });
+    drop(harness);
+}
+
+#[test]
+fn app_shell_sets_the_ground_of_its_parts() {
+    let mut harness: Harness<'_> = common::builder([900.0, 500.0], Theme::Light).build_ui(|ui| {
+        AppShell::new().show(ui, |shell| {
+            shell.sidebar(Sidebar::new(&mut true), |bar| {
+                assert_eq!(Ground::of(bar.ui), Ground::Surface);
+            });
+            shell.inspector(true, "Details", |ui| {
+                assert_eq!(Ground::of(ui), Ground::Surface);
+            });
+            shell.toolbar(|bar| {
+                bar.group(|ui| assert_eq!(Ground::of(ui), Ground::Surface));
+            });
+            shell.page("page", |page| {
+                page.hero(
+                    200.0,
+                    |_, _| {},
+                    |ui| assert_eq!(Ground::of(ui), Ground::Open),
+                );
+                page.section(|ui| assert_eq!(Ground::of(ui), Ground::Page));
+                page.shelf("Shelf", |ui| assert_eq!(Ground::of(ui), Ground::Page));
+            });
+        });
+    });
+    harness.run_steps(3);
 }
 
 #[test]

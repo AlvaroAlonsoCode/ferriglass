@@ -1,6 +1,6 @@
 # 10. Content is as flat and as quiet as on macOS
 
-- Status: accepted
+- Status: accepted. [Record 11](0011-ground.md) replaces the yes or no of `Glass::is_under`
 - Date: 2026-12-28
 
 ## Context
