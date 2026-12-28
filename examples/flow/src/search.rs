@@ -51,6 +51,8 @@ impl Search {
         // The results are a shape of their own, so they are part of the step.
         let step = (self.open, self.open && !self.query.is_empty());
         let (open, results) = step;
+        // Closing clears the query, and this frame still shows what it found before.
+        let found = results.then(|| self.found());
 
         let top = window.top() + 80.0;
         let row = Rect::from_center_size(
@@ -76,7 +78,8 @@ impl Search {
                 shape.show(|ui| {
                     ui.add_space(8.0);
                     let search = SearchField::new(&mut self.query).hint("Places and photos");
-                    let width = ui.clip_rect().width() - 16.0;
+                    let glass = ui.max_rect().intersect(ui.clip_rect());
+                    let width = glass.width() - 16.0;
                     ui.add(search.width(width).id(field));
                 });
                 let right = row.with_min_x(row.right() - HEIGHT);
@@ -101,8 +104,7 @@ impl Search {
                     }
                 }
 
-                if results {
-                    let found = self.found();
+                if let Some(found) = found {
                     let rows = found.len().clamp(1, SHOWN) as f32;
                     let below = filters.top() + 32.0 + GAP;
                     let size = vec2(WIDTH, 38.0 * rows + 2.0 * GAP);
@@ -136,9 +138,9 @@ fn show(ui: &mut Ui, found: &[(&str, &str)]) {
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
-    use crate::tests::{click, harness, strip};
-    use eframe::egui::Theme;
-    use egui_kittest::kittest::Queryable;
+    use crate::tests::{Only, click, harness, strip};
+    use eframe::egui::{Event, Modifiers, PointerButton, Theme};
+    use egui_kittest::{Harness, kittest::Queryable};
 
     #[test]
     fn flows() {
@@ -156,7 +158,7 @@ mod tests {
         let mut harness = harness([760.0, 560.0], Theme::Light, Search::ui, Search::default());
         click(&mut harness, "Search");
         // The field has the focus at once.
-        harness.event(eframe::egui::Event::Text("crab".into()));
+        harness.event(Event::Text("crab".into()));
         harness.run_steps(60);
         harness.get_by_label("Crab Lagoon");
         assert!(harness.query_by_label("Pine Valley").is_none());
@@ -166,5 +168,38 @@ mod tests {
         click(&mut harness, "Close");
         assert!(!harness.state().open);
         harness.get_by_label("Search");
+    }
+
+    #[test]
+    fn closing_starts_from_what_was_shown() {
+        let state = Search {
+            open: true,
+            query: "crab".into(),
+            kind: 0,
+        };
+        let mut harness = harness([760.0, 560.0], Theme::Light, Search::ui, state);
+        harness.run_steps(40);
+        harness.get_by_label("Crab Lagoon");
+        let pos = harness.get_by_label("Close").rect().center();
+        harness.hover_at(pos);
+        harness.step();
+        // Below the two results, where all of them would reach.
+        let below = |harness: &mut Harness<'_, Only<Search>>| {
+            harness.render().unwrap().get_pixel(1000, 670).0
+        };
+        let before = below(&mut harness);
+        for pressed in [true, false] {
+            // `click` would skip the frame that counts.
+            harness.input_mut().events.push(Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            });
+            harness.step();
+        }
+        assert!(!harness.state().open);
+        let after = below(&mut harness);
+        assert!(before[0].abs_diff(after[0]) < 20, "{before:?}, {after:?}");
     }
 }

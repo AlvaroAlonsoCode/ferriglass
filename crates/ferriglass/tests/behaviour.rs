@@ -5,7 +5,7 @@ use std::{
     rc::Rc,
 };
 
-use egui::{Color32, Key, Rect, Shape, Theme, Ui, pos2, vec2};
+use egui::{Color32, Direction, Key, Modifiers, Rect, Shape, Theme, Ui, pos2, vec2};
 use egui_kittest::{
     Harness, HarnessBuilder,
     kittest::{NodeT as _, Queryable as _},
@@ -131,6 +131,11 @@ const BEFORE: Rect = Rect::from_min_max(pos2(100.0, 100.0), pos2(140.0, 140.0));
 const AFTER: Rect = Rect::from_min_max(pos2(60.0, 60.0), pos2(260.0, 160.0));
 const DROP: Rect = Rect::from_min_max(pos2(60.0, 180.0), pos2(100.0, 220.0));
 
+/// Shapes that don't move leave room for a focus ring.
+fn at_rest(rect: Rect) -> Rect {
+    rect.expand(4.0)
+}
+
 /// A shape that grows, and a drop that comes out of it. The state is whether they're open and how far
 /// everything is moved to the right.
 fn flow(animation_time: f32) -> (Harness<'static, (bool, f32)>, Seen) {
@@ -173,7 +178,7 @@ fn flow_moves_shapes_to_the_next_step() {
     let (mut harness, seen) = flow(0.1);
     assert_eq!(
         *seen.borrow(),
-        [Some(BEFORE), None],
+        [Some(at_rest(BEFORE)), None],
         "nothing moves at first"
     );
     harness.state_mut().0 = true;
@@ -187,7 +192,7 @@ fn flow_moves_shapes_to_the_next_step() {
     let main = seen.borrow()[0].unwrap();
     assert!(main.width() > BEFORE.width() && main.width() < AFTER.width());
     harness.run_steps(40);
-    assert_eq!(*seen.borrow(), [Some(AFTER), Some(DROP)]);
+    assert_eq!(*seen.borrow(), [Some(at_rest(AFTER)), Some(at_rest(DROP))]);
 }
 
 #[test]
@@ -201,7 +206,7 @@ fn flow_goes_on_from_where_it_was_interrupted() {
     let after = seen.borrow()[0].unwrap();
     assert!((before.width() - after.width()).abs() < 0.1);
     harness.run_steps(40);
-    assert_eq!(*seen.borrow(), [Some(BEFORE), None]);
+    assert_eq!(*seen.borrow(), [Some(at_rest(BEFORE)), None]);
 }
 
 #[test]
@@ -209,7 +214,20 @@ fn flow_follows_at_once_within_a_step() {
     let (mut harness, seen) = flow(0.1);
     harness.state_mut().1 = 50.0;
     harness.step();
-    assert_eq!(seen.borrow()[0], Some(BEFORE.translate(vec2(50.0, 0.0))));
+    assert_eq!(
+        seen.borrow()[0],
+        Some(at_rest(BEFORE.translate(vec2(50.0, 0.0))))
+    );
+}
+
+#[test]
+fn flow_takes_no_room() {
+    let mut harness = Harness::new_ui(|ui| {
+        let before = ui.cursor();
+        GlassFlow::new("flow", 0).show(ui, |flow| flow.shape("main", AFTER).show(|_| {}));
+        assert_eq!(ui.cursor(), before);
+    });
+    harness.run();
 }
 
 #[test]
@@ -217,7 +235,7 @@ fn flow_jumps_without_animations() {
     let (mut harness, seen) = flow(0.0);
     harness.state_mut().0 = true;
     harness.step();
-    assert_eq!(*seen.borrow(), [Some(AFTER), Some(DROP)]);
+    assert_eq!(*seen.borrow(), [Some(at_rest(AFTER)), Some(at_rest(DROP))]);
 }
 
 #[test]
@@ -306,6 +324,117 @@ fn overlapping_shapes_look_like_one_without_glass() {
                 "{ground:?}: {pixel:?} in {:?}",
                 across[0]
             );
+        }
+    }
+}
+
+fn hold(harness: &mut Harness<'_, (bool, f32)>, pressed: bool) {
+    harness.event(egui::Event::Key {
+        key: Key::Enter,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    });
+    harness.step();
+}
+
+#[test]
+fn flow_takes_one_step_while_a_key_is_held() {
+    let (mut harness, _) = flow(0.1);
+    harness.get_by_label("Open").focus();
+    harness.run_steps(2);
+    for _ in 0..61 {
+        hold(&mut harness, true);
+        assert!(harness.state().0);
+    }
+    hold(&mut harness, false);
+    hold(&mut harness, true);
+    assert!(!harness.state().0, "a new press counts again");
+}
+
+#[test]
+fn flow_goes_on_with_a_fade_that_was_interrupted() {
+    let opacity = Rc::new(Cell::new(0.0));
+    let shared = opacity.clone();
+    let mut harness = Harness::builder().with_step_dt(1.0 / 60.0).build_ui_state(
+        move |ui, step: &mut i32| {
+            GlassFlow::new("flow", *step).show(ui, |flow| {
+                let content = if *step == 0 { "before" } else { "after" };
+                let shape = flow.shape("main", BEFORE).content(content);
+                shape.show(|ui| shared.set(ui.opacity()));
+            });
+        },
+        0,
+    );
+    let animate = |style: &mut egui::Style| style.animation_time = 0.1;
+    harness.ctx.all_styles_mut(animate);
+    harness.run_steps(3);
+    *harness.state_mut() = 1;
+    harness.run_steps(5);
+    let before = opacity.get();
+    assert!(before > 0.0 && before < 0.9, "{before}");
+    *harness.state_mut() = 2;
+    harness.step();
+    assert!((opacity.get() - before).abs() < 0.01);
+    harness.run_steps(40);
+    assert_eq!(opacity.get(), 1.0);
+}
+
+#[test]
+fn expanding_button_shows_its_focus() {
+    let mut harness = common::builder([200.0, 80.0], Theme::Light).build_ui_state(
+        |ui, open| {
+            ui.add_space(20.0);
+            ExpandingButton::new(open, "+", "Add")
+                .action("a", "Photo")
+                .show(ui);
+        },
+        true,
+    );
+    for label in ["Add", "Photo"] {
+        harness.get_by_label(label).focus();
+        harness.run_steps(3);
+        let rect = harness.get_by_label(label).rect();
+        let image = harness.render().expect("render");
+        let at = rect.center_top() - vec2(0.0, 1.0);
+        let [r, _, b, _] = image.get_pixel(at.x as u32 * 2, (at.y * 2.0) as u32).0;
+        assert!(b > r.saturating_add(80), "no ring around {label}: {r} {b}");
+    }
+}
+
+#[test]
+fn expanding_button_stays_in_its_room() {
+    let left = Rc::new(Cell::new(0.0));
+    let shared = left.clone();
+    let mut harness = Harness::builder().with_step_dt(1.0 / 60.0).build_ui_state(
+        move |ui, open| {
+            ui.horizontal(|ui| {
+                ui.add_space(150.0);
+                shared.set(ui.cursor().left());
+                ExpandingButton::new(open, "+", "Add")
+                    .direction(Direction::RightToLeft)
+                    .action("a", "Photo")
+                    .action("b", "Note")
+                    .show(ui);
+            });
+        },
+        false,
+    );
+    let animate = |style: &mut egui::Style| style.animation_time = 0.1;
+    harness.ctx.all_styles_mut(animate);
+    harness.run_steps(3);
+    // Closed again while it's still opening.
+    for (open, steps) in [(true, 40), (false, 40), (true, 6), (false, 40)] {
+        *harness.state_mut() = open;
+        for _ in 0..steps {
+            harness.step();
+            for label in ["Add", "Photo", "Note"] {
+                if let Some(button) = harness.query_by_label(label) {
+                    let off = left.get() - button.rect().left();
+                    assert!(off < 0.5, "{label} is {off} outside, open: {open}");
+                }
+            }
         }
     }
 }

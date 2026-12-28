@@ -544,7 +544,9 @@ If something looks wrong:
 - **It overlaps what comes after it.** A flow takes no room in the layout. Allocate a rectangle for it first.
 - **There are two layers of glass.** Use `.ghost()` buttons, which have no glass of their own.
 - **A button is cut off while its shape grows.** Content is laid out at its final size. For a button that
-  covers the shape, use `ui.clip_rect()`, which is where the glass is now.
+  covers the shape, use `ui.max_rect().intersect(ui.clip_rect())`, which is where the glass is now.
+- **A click shows content of the wrong step.** If it also clears what the shapes show, such as a query, work
+  that out before `show` too.
 - **A shape is missing.** There is room for 16, and those that flow back count until they are gone.
 
 ## Examples

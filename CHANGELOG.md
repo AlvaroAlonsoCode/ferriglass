@@ -111,3 +111,4 @@
   - The documentation has a section about it, "Glass that flows".
 - Shapes in a `GlassContainer` that touch look like one when they are flat or solid too. Before, flat ones
   were darker where they overlapped, and solid ones showed their outlines through each other.
+- `ExpandingButton` no longer leaves an extra gap before the next widget.

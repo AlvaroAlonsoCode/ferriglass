@@ -1,5 +1,5 @@
 use egui::{
-    Align, AsIdSalt, Id, IdSalt, InnerResponse, Layout, Rect, Ui, UiBuilder, Vec2,
+    Align, AsIdSalt, Event, Id, IdSalt, InnerResponse, Key, Layout, Rect, Ui, UiBuilder, Vec2,
     emath::easing::cubic_out, lerp,
 };
 
@@ -51,12 +51,17 @@ pub struct GlassFlow {
     time: f32,
 }
 
+/// How far a focus ring reaches, with some room to spare.
+const FOCUS_RING: f32 = 4.0;
+
 /// A shape as it was painted, relative to the corner of the `Ui` so that it scrolls along.
 #[derive(Clone, Copy, Debug)]
 struct Drawn {
     name: IdSalt,
     from: Option<IdSalt>,
     content: Option<IdSalt>,
+    /// How much of the content could be seen.
+    opacity: f32,
     rect: Rect,
     radius: f32,
 }
@@ -71,6 +76,8 @@ struct Memory {
     /// The same for the last pass.
     drawn: Vec<Drawn>,
     stretch: f32,
+    /// The key that may have led to this step is still down.
+    key_held: bool,
     pass: u64,
 }
 
@@ -127,6 +134,7 @@ impl GlassFlow {
                 last.since = now;
                 last.start = std::mem::take(&mut last.drawn);
                 last.start_stretch = last.stretch;
+                last.key_held = true;
                 last
             }
             Some(last) => last,
@@ -137,9 +145,13 @@ impl GlassFlow {
                 start_stretch: 0.0,
                 drawn: Vec::new(),
                 stretch: 0.0,
+                key_held: false,
                 pass,
             },
         };
+        if memory.key_held {
+            memory.key_held = ignore_repeats(ui);
+        }
         let duration = f64::from(ui.style().animation_time * self.time);
         let progress = if duration > 0.0 {
             cubic_out(((now - memory.since) / duration).clamp(0.0, 1.0) as f32)
@@ -154,7 +166,9 @@ impl GlassFlow {
             Some(material) => GlassContainer::new(material),
             None => GlassContainer::control(ui),
         };
-        let result = glass.spacing(stretch).show(ui, |ui, glass| {
+        // Not in `ui` itself, which would leave a gap before the next widget.
+        let mut above = ui.new_child(UiBuilder::new().max_rect(ui.max_rect()));
+        let result = glass.spacing(stretch).show(&mut above, |ui, glass| {
             let mut flow = FlowUi {
                 ui,
                 id,
@@ -230,6 +244,7 @@ impl<'u> FlowUi<'u> {
                 let end = hidden_in(into, start.rect);
                 self.drawn.push(Drawn {
                     rect: start.rect.lerp_towards(&end, self.progress),
+                    opacity: 0.0,
                     ..*start
                 });
             }
@@ -278,6 +293,7 @@ impl FlowShape<'_, '_> {
             name: self.name,
             from: self.from,
             content: self.content,
+            opacity: 1.0,
             rect: self.rect.translate(-flow.origin),
             radius: radius.min(self.rect.size().min_elem() / 2.0).max(0.0),
         };
@@ -290,9 +306,14 @@ impl FlowShape<'_, '_> {
                 Drawn { rect, ..target }
             }
         };
+        let same = |start: &Drawn| start.content.is_some() && start.content == self.content;
+        let seen = stayed
+            .filter(|start| same(start))
+            .map_or(0.0, |s| s.opacity);
         let now = Drawn {
             rect: start.rect.lerp_towards(&target.rect, flow.progress),
             radius: lerp(start.radius..=target.radius, flow.progress),
+            opacity: lerp(seen..=1.0, flow.progress.powi(2)),
             ..target
         };
         flow.targets.push(target);
@@ -305,13 +326,24 @@ impl FlowShape<'_, '_> {
             .max_rect(Rect::from_center_size(rect.center(), self.rect.size()))
             .layout(Layout::top_down(Align::Center));
         let mut ui = flow.ui.new_child(builder);
-        ui.shrink_clip_rect(rect);
-        let same = |start: &Drawn| start.content.is_some() && start.content == self.content;
-        if !stayed.is_some_and(same) {
-            ui.multiply_opacity(flow.progress.powi(2));
-        }
+        // At rest there is room for the focus ring, which goes around a button.
+        let ring = if flow.progress < 1.0 { 0.0 } else { FOCUS_RING };
+        ui.shrink_clip_rect(rect.expand(ring));
+        ui.multiply_opacity(now.opacity);
         content(&mut ui)
     }
+}
+
+/// egui takes every repeat of Enter or Space for a click. The button that takes a clicked one's place has
+/// the focus, so holding the key would run through all steps. Returns whether one is still down.
+fn ignore_repeats(ui: &Ui) -> bool {
+    let is_click = |key: &Key| matches!(key, Key::Enter | Key::Space);
+    ui.input_mut(|i| {
+        i.events.retain(
+            |event| !matches!(event, Event::Key { key, repeat: true, .. } if is_click(key)),
+        );
+        i.keys_down.iter().any(is_click)
+    })
 }
 
 /// The shape that another one comes out of or goes into: the one it asks for, or else the nearest.

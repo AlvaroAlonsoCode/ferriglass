@@ -46,11 +46,13 @@ pub struct Player {
     song: usize,
     /// How much of the song has played, from 0 to 1.
     position: f32,
+    /// The slider is held.
+    seeking: bool,
 }
 
 impl Player {
     pub fn ui(&mut self, ui: &mut Ui) {
-        if self.playing {
+        if self.playing && !self.seeking {
             self.position += ui.input(|i| i.stable_dt) / SONGS[self.song].seconds;
             if self.position >= 1.0 {
                 self.skip(1);
@@ -83,6 +85,7 @@ impl Player {
                     if open {
                         padded(ui, 18.0, |ui| self.details(ui));
                     } else {
+                        self.seeking = false;
                         padded(ui, 10.0, |ui| self.summary(ui));
                     }
                 });
@@ -152,7 +155,8 @@ impl Player {
         });
         ui.add_space(6.0);
         let width = ui.available_width();
-        ui.add(Slider::new(&mut self.position, 0.0..=1.0, "Position").width(width));
+        let slider = Slider::new(&mut self.position, 0.0..=1.0, "Position").width(width);
+        self.seeking = ui.add(slider).is_pointer_button_down_on();
         let played = self.position * song.seconds;
         ui.horizontal(|ui| {
             let time = |seconds: f32| {
@@ -180,6 +184,7 @@ mod tests {
     use super::*;
     use crate::tests::{click, harness, strip};
     use eframe::egui::Theme;
+    use egui_kittest::kittest::Queryable;
 
     #[test]
     fn flows() {
@@ -204,5 +209,23 @@ mod tests {
         assert_eq!(harness.state().song, 2);
         click(&mut harness, "Hide details");
         assert!(!harness.state().open);
+    }
+
+    #[test]
+    fn a_song_waits_while_you_hold_the_slider() {
+        let state = Player {
+            open: true,
+            playing: true,
+            ..Default::default()
+        };
+        let mut harness = harness([760.0, 560.0], Theme::Light, Player::ui, state);
+        harness.run_steps(4);
+        let end = harness.get_by_label("Position").rect().right_center();
+        harness.drag_at(end - vec2(1.0, 0.0));
+        harness.run_steps(20);
+        assert_eq!(harness.state().song, 0);
+        harness.drop_at(end - vec2(1.0, 0.0));
+        harness.run_steps(3);
+        assert_eq!(harness.state().song, 1);
     }
 }

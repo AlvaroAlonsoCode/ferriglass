@@ -5,7 +5,7 @@ mod common;
 use egui::{Color32, Rect, TextureId, Theme, pos2, vec2};
 use egui_kittest::Harness;
 use ferriglass::{
-    Glass, GlassTheme,
+    Glass, GlassContainer, GlassTheme, Ground,
     egui_wgpu::{RenderState, wgpu},
     share_texture, unshare_texture,
 };
@@ -87,4 +87,29 @@ fn shared_textures_show_through_the_glass() {
     unshare_texture(&harness.ctx, blue);
     assert_eq!(look(&mut harness, blue), nothing);
     assert_eq!(look(&mut harness, red), (false, true));
+}
+
+/// A capture doesn't have it, so flat shapes must not use one.
+#[test]
+fn unshared_textures_show_through_flat_shapes() {
+    let state = common::render_state();
+    let (blue, _view) = texture(&state, Color32::BLUE);
+    let mut harness: Harness<'_> = common::builder_with(state, [120.0, 120.0], Theme::Dark)
+        .build_ui(move |ui| {
+            let all = ui.ctx().content_rect();
+            let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+            ui.painter().image(blue, all, whole, Color32::WHITE);
+            Ground::Page.scope(ui, |ui| {
+                let mut glass = GlassContainer::control(ui).spacing(4.0);
+                let rect = Rect::from_center_size(all.center(), vec2(60.0, 60.0));
+                glass.add(rect, 20.0);
+                glass.add(rect.translate(vec2(20.0, 0.0)), 20.0);
+                glass.paint(ui.painter());
+            });
+        });
+    harness.run_steps(2);
+    let image = harness.render().expect("render");
+    let [r, _, b, _] = image.get_pixel(120, 120).0;
+    assert!(b > 150, "the picture is gone: {b}");
+    assert!(r > 0, "nothing was painted over it");
 }

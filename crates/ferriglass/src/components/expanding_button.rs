@@ -1,4 +1,7 @@
-use egui::{Direction, Rect, Response, Sense, Stroke, Ui, Vec2, emath::easing::cubic_out, vec2};
+use egui::{
+    Direction, Rect, Response, Sense, Stroke, Ui, UiBuilder, Vec2, emath::easing::cubic_out, lerp,
+    vec2,
+};
 
 use super::button::Button;
 use super::tooltip::tooltip;
@@ -52,11 +55,8 @@ impl<'a> ExpandingButton<'a> {
     pub fn show(self, ui: &mut Ui) -> Option<usize> {
         let colors = GlassTheme::colors(ui);
         let size = GlassTheme::get(ui.ctx()).control_height;
-        let id = ui.make_persistent_id(("expanding button", &self.label));
-        let time = ui.style().animation_time * TIME;
-        let out = ui
-            .ctx()
-            .animate_bool_with_time_and_easing(id, *self.open, time, cubic_out);
+        let open = *self.open;
+        let out = self.room(ui);
 
         let along = match self.direction {
             Direction::LeftToRight => Vec2::RIGHT,
@@ -72,9 +72,13 @@ impl<'a> ExpandingButton<'a> {
         let start = area.center() - along * length / 2.0;
         let place =
             |i: usize| Rect::from_center_size(start + along * step * i as f32, Vec2::splat(size));
+        // The trigger may move while the room grows, so place the glass relative to it.
+        let around = UiBuilder::new()
+            .id_salt(&self.label)
+            .max_rect(Rect::from_min_size(place(0).min, area.size()));
+        let ui = &mut ui.new_child(around);
 
         let mut picked = None;
-        let open = *self.open;
         let flow = GlassFlow::new(&self.label, open)
             .stretch(STRETCH)
             .time(TIME);
@@ -111,6 +115,29 @@ impl<'a> ExpandingButton<'a> {
             }
         });
         picked
+    }
+
+    /// How much of its room it takes, from 0 to 1. Timed like the glass, so that it never sticks out.
+    fn room(&self, ui: &Ui) -> f32 {
+        let id = ui.make_persistent_id(("expanding button", &self.label));
+        let now = ui.input(|i| i.time);
+        let duration = f64::from(ui.style().animation_time * TIME);
+        let target = if *self.open { 1.0 } else { 0.0 };
+        let at = |(target, from, since): (f32, f32, f64)| {
+            let progress = if duration > 0.0 {
+                ((now - since) / duration).min(1.0) as f32
+            } else {
+                1.0
+            };
+            lerp(from..=target, cubic_out(progress))
+        };
+        let last = ui.data(|d| d.get_temp(id));
+        let mut state = last.unwrap_or((target, target, now));
+        if state.0 != target {
+            state = (target, at(state), now);
+        }
+        ui.data_mut(|d| d.insert_temp(id, state));
+        at(state)
     }
 }
 

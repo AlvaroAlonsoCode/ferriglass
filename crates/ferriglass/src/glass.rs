@@ -42,21 +42,6 @@ impl Ground {
     }
 }
 
-/// Shows what is beneath as it is. With a tint it's a flat colour.
-const PLAIN: Material = Material {
-    tint: Color32::TRANSPARENT,
-    blur: 0.0,
-    refraction: 0.0,
-    bevel: 0.0,
-    dispersion: 0.0,
-    saturation: 1.0,
-    luma: [0.0, 1.0],
-    highlight: 0.0,
-    shadow: 0.0,
-    shadow_blur: 0.0,
-    fallback: Color32::TRANSPARENT,
-};
-
 /// A glass surface. Components are built from it, and it also works as a plain container.
 #[derive(Clone, Copy, Debug)]
 #[must_use = "call show or paint"]
@@ -292,16 +277,10 @@ impl GlassContainer {
         let radius = self.parts.iter().map(|part| part.1).fold(0.0, f32::max);
         let (ctx, opacity) = (painter.ctx(), painter.opacity());
         if let Some(fill) = self.glass.flat {
-            // See-through shapes would get darker where they overlap, so draw them as one, like glass that
-            // only has a colour.
-            let mut glass = self.glass;
-            glass.material = Material {
-                tint: fill,
-                ..PLAIN
-            };
+            // See-through shapes would get darker where they overlap, so draw them as one.
             if self.touching()
                 && let Some(shape) =
-                    render::glass_shape(ctx, bounds, radius, glass, opacity, &self.parts)
+                    render::glass_shape(ctx, bounds, radius, self.glass, opacity, &self.parts)
             {
                 return shape;
             }
