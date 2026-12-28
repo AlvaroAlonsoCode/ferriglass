@@ -1,6 +1,6 @@
 use egui::{InnerResponse, RichText, Ui, WidgetText};
 
-use crate::{Glass, GlassTheme, Material};
+use crate::{Glass, GlassTheme, Material, parts::group};
 
 /// A panel for content, with an optional title and description. It's frosted rather than liquid
 /// glass, which is best kept for controls and navigation.
@@ -43,32 +43,36 @@ impl Card {
     pub fn show<R>(self, ui: &mut Ui, content: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
         let theme = GlassTheme::get(ui.ctx());
         let colors = GlassTheme::colors(ui);
-        Glass::new(self.material.unwrap_or(colors.material.surface))
-            .radius(theme.radius.card)
-            .inner_margin(theme.padding)
-            .show(ui, |ui| {
-                ui.vertical(|ui| {
-                    if let Some(width) = self.width {
-                        ui.set_width(width);
-                    }
-                    let header = self.title.is_some() || self.description.is_some();
-                    if let Some(title) = self.title {
-                        ui.label(
-                            RichText::new(title)
-                                .size(theme.text.headline)
-                                .strong()
-                                .color(colors.text),
-                        );
-                    }
-                    if let Some(description) = self.description {
-                        ui.label(description.color(colors.muted));
-                    }
-                    if header {
-                        ui.add_space(8.0);
-                    }
-                    content(ui)
-                })
-                .inner
+        let body = |ui: &mut Ui| {
+            ui.vertical(|ui| {
+                if let Some(width) = self.width {
+                    ui.set_width(width);
+                }
+                let header = self.title.is_some() || self.description.is_some();
+                if let Some(title) = self.title {
+                    ui.label(
+                        RichText::new(title)
+                            .size(theme.text.headline)
+                            .strong()
+                            .color(colors.text),
+                    );
+                }
+                if let Some(description) = self.description {
+                    ui.label(description.color(colors.muted));
+                }
+                if header {
+                    ui.add_space(8.0);
+                }
+                content(ui)
             })
+            .inner
+        };
+        match self.material {
+            Some(material) => Glass::new(material)
+                .radius(theme.radius.card)
+                .inner_margin(theme.padding)
+                .show(ui, body),
+            None => group(ui, theme.padding, body),
+        }
     }
 }

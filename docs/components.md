@@ -74,8 +74,8 @@ ui.add(Badge::new("New").variant(BadgeVariant::Accent));
 
 ## Button
 
-A capsule button: glass, prominent, destructive or ghost, in three sizes. On a dialog or another glass
-surface it's flat. Keep prominent for the one main action. `Button::icon` is round and only shows an
+A capsule button: glass, prominent, destructive or ghost, in three sizes. On a card, a dialog or any
+other surface it's flat. Keep prominent for the one main action. `Button::icon` is round and only shows an
 icon, with a name for screen readers.
 [Source](../crates/ferriglass/src/components/button.rs)
 
@@ -87,7 +87,8 @@ if ui.add(Button::new("Save").prominent().size(ButtonSize::Large)).clicked() {
 
 ## Card
 
-A frosted panel for content, with an optional title and description.
+A frosted panel for content, with an optional title and description. It has no shadow, because content
+doesn't float. On another surface, such as a dialog, it's a faint fill.
 [Source](../crates/ferriglass/src/components/card.rs)
 
 ```rust
@@ -187,7 +188,7 @@ Label::new("Email").required().help("We only use it to sign you in").show(ui, |u
 ## List
 
 Rows that belong together, such as a group of settings. A row can hold a control, lead to more, or only
-show a value.
+show a value. To pick from a few options in a row, use an inline [select](#select).
 [Source](../crates/ferriglass/src/components/list.rs)
 
 ```rust
@@ -238,14 +239,28 @@ if ui.add(SearchField::new(&mut self.query).hint("Search mail")).changed() {
 
 ## Select
 
-A field that picks one value from a list.
+A button that picks one value from a list. `inline` leaves only the value and a small arrow, for the end
+of a [list](#list) row.
 [Source](../crates/ferriglass/src/components/select.rs)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../crates/ferriglass/tests/snapshots/select_dark.png">
+  <img alt="A select on a picture, one on a card, and an inline one in a list" src="../crates/ferriglass/tests/snapshots/select_light.png">
+</picture>
 
 ```rust
 Select::new(&mut self.sort, "Sort by")
     .option(Sort::Name, "Name")
     .option(Sort::Date, "Date")
     .show(ui);
+
+list.row("Sort by", |ui| {
+    Select::new(&mut self.sort, "Sort by")
+        .option(Sort::Name, "Name")
+        .option(Sort::Date, "Date")
+        .inline()
+        .show(ui)
+});
 ```
 
 ## Separator

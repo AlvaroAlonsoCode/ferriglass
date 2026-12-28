@@ -60,7 +60,7 @@ impl Widget for Textarea<'_> {
             .text_color(colors.text)
             .desired_rows(self.rows)
             .desired_width(self.width)
-            .frame(Frame::NONE.inner_margin(Margin::symmetric(16, 12)));
+            .frame(Frame::NONE.inner_margin(Margin::symmetric(8, 7)));
         if let Some(id) = self.id {
             edit = edit.id(id);
         }

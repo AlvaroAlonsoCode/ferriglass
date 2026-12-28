@@ -2,9 +2,9 @@
 //! still needs them.
 
 use egui::{
-    Area, Color32, Context, Frame, Id, Modal, Popup, Rect, Response, RichText, ScrollArea, Shadow,
-    Stroke, StrokeKind, Ui, WidgetText, emath::easing::cubic_out, epaint::RectShape,
-    layers::ShapeIdx, lerp,
+    Area, Color32, Context, Frame, Id, InnerResponse, Margin, Modal, Popup, Rect, Response,
+    RichText, ScrollArea, Shadow, Stroke, StrokeKind, Ui, WidgetText, emath::easing::cubic_out,
+    epaint::RectShape, layers::ShapeIdx, lerp,
 };
 
 use crate::{Glass, GlassTheme};
@@ -31,6 +31,64 @@ pub fn field(ui: &Ui, background: ShapeIdx, response: &Response, radius: f32) {
     if response.has_focus() {
         focus_ring(ui, rect, radius, StrokeKind::Outside);
     }
+}
+
+/// The background of a control that isn't typed in: glass over the page, and flat on a surface.
+pub fn capsule(ui: &Ui, response: &Response, rect: Rect) {
+    let colors = GlassTheme::colors(ui);
+    let radius = rect.height() / 2.0;
+    let hover = ui
+        .ctx()
+        .animate_bool(response.id.with("hover"), response.hovered());
+    let press = ui.ctx().animate_bool(
+        response.id.with("press"),
+        response.is_pointer_button_down_on(),
+    );
+    let light = 0.5 * hover + 0.5 * press;
+    if Glass::is_under(ui) {
+        let fill = colors.fill.gamma_multiply(1.0 + light);
+        ui.painter().rect_filled(rect, radius, fill);
+    } else {
+        Glass::new(colors.glass.control)
+            .radius(radius)
+            .paint(ui.painter(), rect);
+        let fill = colors.fill.gamma_multiply(light);
+        ui.painter().rect_filled(rect, radius, fill);
+    }
+    if response.has_focus() {
+        focus_ring(ui, rect, radius, StrokeKind::Inside);
+    }
+}
+
+/// Content that belongs together: frosted over the page, and a faint fill on another surface, where
+/// frosting wouldn't show.
+pub fn group<R>(
+    ui: &mut Ui,
+    margin: impl Into<Margin>,
+    content: impl FnOnce(&mut Ui) -> R,
+) -> InnerResponse<R> {
+    let colors = GlassTheme::colors(ui);
+    let theme = GlassTheme::get(ui.ctx());
+    let radius = theme.radius.card;
+    let result = if Glass::is_under(ui) {
+        Frame::NONE
+            .fill(colors.fill.gamma_multiply(0.35))
+            .corner_radius(radius)
+            .inner_margin(margin)
+            .show(ui, content)
+    } else {
+        Glass::new(colors.material.surface)
+            .radius(radius)
+            .inner_margin(margin)
+            .show(ui, content)
+    };
+    if theme.increase_contrast {
+        let edge = Stroke::new(1.0, colors.separator);
+        let rect = result.response.rect;
+        ui.painter()
+            .rect_stroke(rect, radius, edge, StrokeKind::Inside);
+    }
+    result
 }
 
 /// How far the popup of `trigger` has opened, from 0 to 1, for [`Glass::opening`]. Call it every

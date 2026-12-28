@@ -65,7 +65,7 @@ by default.
 
 ### Build your own
 
-Start from `ferriglass::Glass`, and use `Glass::is_under` to avoid putting glass on glass. The colours
+Start from `ferriglass::Glass`, and use `Glass::is_under` to stay flat on a card or on other glass. The colours
 of the theme come with these materials:
 
 | Material | Effect | For |

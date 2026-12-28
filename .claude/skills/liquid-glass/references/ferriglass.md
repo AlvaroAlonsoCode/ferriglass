@@ -18,7 +18,8 @@ contrast. `GlassTheme::get(ctx)` gives sizes: `padding`, and
   (`control_height / 28.0`), so that an app for touch can make them all bigger at once.
 - `text`: `caption`, `body`, `headline`, `title`, `large_title`.
 - `radius`: `modal`, `panel`, `card`, `menu`, `field`, `small`. For something inside a rounded panel,
-  `Radii::inside(outer, gap)`. Small controls are capsules: half their height.
+  `Radii::inside(outer, gap)`. Small controls are capsules, half their height, except
+  text fields, which use `field`.
 
 Don't type a font size or a radius in a component; `tests/style.rs` fails if you do.
 
@@ -32,7 +33,7 @@ Don't type a font size or a radius in a component; `tests/style.rs` fails if you
 | `field` | behind what people type or pick |
 | `track` | unfilled part of a slider or switch, placeholders |
 | `separator` | faint lines between rows and groups |
-| `outline` | edge of an empty field, checkbox or switch; 3:1 on the page and on a card |
+| `outline` | edge of an empty field, checkbox or switch; 1.4:1 on the page and on a card, 3:1 with increased contrast |
 | `scrim` | dims the page behind a modal |
 | `page` | the window behind everything |
 | `glass.control`, `glass.panel`, `glass.clear` | liquid glass |
@@ -88,7 +89,7 @@ Something that floats over the page but under windows gets a layer of its own, a
 In the page's own layer the wheel and clicks would go to the page beneath.
 
 What several components draw is in `crate::parts`: `focus_ring`, `field` (the box, its edge and its
-states), `knob`, and `ModalPanel` for anything over a dimmed page. Use them instead of a copy.
+states), `capsule` (the background of a button-like control), `group` (cards and lists), `knob`, and `ModalPanel` for anything over a dimmed page. Use them instead of a copy.
 
 Animation: `ctx.animate_bool(id, on)`, or a multiple of `ui.style().animation_time`. A fixed number of
 seconds keeps moving for people who turned animations off.
@@ -159,7 +160,7 @@ match too.
 
 `luma` is the range of brightness the background is squeezed into before the tint. It matters most for
 legibility: raise the first number in light mode, or lower the second in dark mode, when text is
-too faint. `refraction` above 0 is what makes a material count as glass for `Glass::is_under`.
+too faint.
 
 After any change run `cargo test -p ferriglass --test contrast`. It measures text over eight
 backdrops in both modes. Add new text and surface combinations there.

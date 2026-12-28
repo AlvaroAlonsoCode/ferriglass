@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use egui::{
-    EventFilter, FontId, Galley, Key, Rect, Response, Role, Sense, StrokeKind, TextWrapMode, Ui,
-    Vec2, WidgetInfo, WidgetText, accesskit::Action, vec2,
+    EventFilter, FontId, Galley, Key, Rect, Response, Role, Sense, TextWrapMode, Ui, Vec2,
+    WidgetInfo, WidgetText, accesskit::Action, vec2,
 };
 
-use crate::{Glass, GlassTheme, parts::focus_ring};
+use crate::{GlassTheme, parts::capsule};
 
 /// The wheel is a drum seen from the front, with this angle between values.
 const ANGLE: f32 = 0.6;
@@ -92,8 +92,8 @@ impl<'a, T: PartialEq + Clone> Wheel<'a, T> {
         });
 
         if ui.is_rect_visible(rect) {
-            let capsule = Rect::from_center_size(rect.center(), vec2(rect.width(), row));
-            paint_capsule(ui, &response, capsule);
+            let middle = Rect::from_center_size(rect.center(), vec2(rect.width(), row));
+            capsule(ui, &response, middle);
             self.paint_values(ui, rect, radius, turned);
         }
         response
@@ -189,33 +189,6 @@ fn turn(ui: &Ui, response: &Response, radius: f32, current: usize, last: usize) 
     }
     ui.data_mut(|d| d.insert_temp(id, (turned, pushed)));
     (index, turned)
-}
-
-/// Marks the value in the middle.
-fn paint_capsule(ui: &Ui, response: &Response, rect: Rect) {
-    let colors = GlassTheme::colors(ui);
-    let radius = rect.height() / 2.0;
-    let hover = ui
-        .ctx()
-        .animate_bool(response.id.with("hover"), response.hovered());
-    let press = ui.ctx().animate_bool(
-        response.id.with("press"),
-        response.is_pointer_button_down_on(),
-    );
-    let light = 0.5 * hover + 0.5 * press;
-    if Glass::is_under(ui) {
-        let fill = colors.fill.gamma_multiply(1.0 + light);
-        ui.painter().rect_filled(rect, radius, fill);
-    } else {
-        Glass::new(colors.glass.control)
-            .radius(radius)
-            .paint(ui.painter(), rect);
-        let fill = colors.fill.gamma_multiply(light);
-        ui.painter().rect_filled(rect, radius, fill);
-    }
-    if response.has_focus() {
-        focus_ring(ui, rect, radius, StrokeKind::Inside);
-    }
 }
 
 /// Font sizes can't do this: they would scale both ways alike, and in steps.

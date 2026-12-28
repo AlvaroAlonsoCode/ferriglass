@@ -13,3 +13,4 @@ the [template](template.md) and mark the old one as superseded. Routine changes 
 7. [Shared parts and sizes are public](0007-shared-parts.md)
 8. [Glass that merges is one surface with several shapes](0008-merging-glass.md)
 9. [The sidebar is docked by default](0009-docked-sidebar.md)
+10. [Content is as flat and as quiet as on macOS](0010-quiet-content.md)

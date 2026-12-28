@@ -15,10 +15,10 @@ and text gets hard to read. So before styling anything, decide which layer it be
 | Controls and bars | button, toolbar group, tabs | `colors.glass.control` |
 | Larger floating panels | dialog, sheet, popover, menu, tooltip | `colors.glass.panel` |
 | A pane beside the content | sidebar, inspector | `colors.material.surface`, up to the window edge, no shadow |
-| Content that groups things | card | `colors.material.surface` (frosted, doesn't refract) |
+| Content that groups things | card, list | `parts::group`: `colors.material.surface`, or a faint fill on another surface |
 | Where the page scrolls under a bar | app shell | `colors.material.edge`, only while something is under it |
-| What people type or pick in | input, textarea, select, checkbox | `colors.field` with a `colors.outline` edge |
-| Anything already on glass | dialog button, selected row or tab | `colors.fill`, flat |
+| What people type or pick in | input, textarea, checkbox | `colors.field` with a faint `colors.outline` edge |
+| Anything already on a surface | button on a card or dialog, selected row or tab | `colors.fill`, flat |
 | A knob while it's held | slider, switch | `colors.glass.clear`; solid white at rest |
 | Status and decoration | badge, avatar, skeleton, separator | flat colours |
 

@@ -10,6 +10,7 @@ use ferriglass::{
         button::Button,
         expanding_button::ExpandingButton,
         list::{List, ListRow},
+        select::Select,
         sidebar::{Sidebar, SidebarCollapse, SidebarItem, sidebar_trigger},
         slider::Slider,
         switch::Switch,
@@ -83,6 +84,7 @@ struct Shell {
     place: usize,
     favourites: [bool; PLACES.len()],
     offline: bool,
+    season: usize,
     distance: f32,
     more: bool,
 }
@@ -124,7 +126,14 @@ impl eframe::App for Shell {
                 });
             });
             shell.inspector(self.inspector, "Details", |ui| {
-                details(ui, self.place, &mut self.offline, &mut self.distance);
+                let place = self.place;
+                details(
+                    ui,
+                    place,
+                    &mut self.offline,
+                    &mut self.season,
+                    &mut self.distance,
+                );
             });
             shell.toolbar(|bar| {
                 bar.group(|ui| sidebar_trigger(ui, &mut self.sidebar));
@@ -167,6 +176,7 @@ impl Shell {
             place: 0,
             favourites: [true, false, false, true, false, false],
             offline: true,
+            season: 1,
             distance: 0.4,
             more: true,
         }
@@ -224,7 +234,7 @@ impl Shell {
     }
 }
 
-fn details(ui: &mut Ui, place: usize, offline: &mut bool, distance: &mut f32) {
+fn details(ui: &mut Ui, place: usize, offline: &mut bool, season: &mut usize, distance: &mut f32) {
     let muted = GlassTheme::colors(ui).muted;
     let Place { name, height, .. } = PLACES[place];
     ui.spacing_mut().item_spacing.y = 12.0;
@@ -241,7 +251,13 @@ fn details(ui: &mut Ui, place: usize, offline: &mut bool, distance: &mut f32) {
                 ui.add(Switch::new(offline, "Keep offline"))
             });
             list.link(ListRow::new("Photos").icon("📷").value("128"));
-            list.text(ListRow::new("Best season").icon("☀").value("June"));
+            list.row(ListRow::new("Season").icon("☀"), |ui| {
+                let mut select = Select::new(season, "Season").inline();
+                for (i, name) in ["Spring", "Summer", "Autumn"].into_iter().enumerate() {
+                    select = select.option(i, name);
+                }
+                select.show(ui)
+            });
         });
     ui.label(RichText::new("Show places within").color(muted));
     ui.add(Slider::new(distance, 0.0..=1.0, "Distance").width(240.0));
@@ -256,7 +272,7 @@ fn thumbnail(ui: &mut Ui, place: usize, size: Vec2) -> egui::Response {
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
         landscape(ui, rect, place);
         // Pictures can't have round corners, so the page covers them.
-        let radius = GlassTheme::get(ui.ctx()).radius.field;
+        let radius = GlassTheme::get(ui.ctx()).radius.card;
         let page = Stroke::new(radius * 0.42, GlassTheme::colors(ui).page);
         ui.painter_at(rect)
             .rect_stroke(rect, radius, page, StrokeKind::Outside);

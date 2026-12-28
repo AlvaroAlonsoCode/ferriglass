@@ -41,11 +41,6 @@ impl Material {
     pub fn accented(self, color: Color32) -> Self {
         self.with_tint(color.gamma_multiply(0.95))
     }
-
-    /// Only liquid glass bends what is behind it.
-    pub(crate) fn is_glass(&self) -> bool {
-        self.refraction > 0.0
-    }
 }
 
 /// Colours and materials for one mode, light or dark.
@@ -65,7 +60,8 @@ pub struct Palette {
     pub track: Color32,
     /// Lines between rows and groups. They're faint, because the space around them does most of the work.
     pub separator: Color32,
-    /// Edge of a control that would be hard to find without it, such as an empty field.
+    /// Edge of an empty field, checkbox or switch. It is as faint as on macOS; `increase_contrast` makes
+    /// it as strong as text.
     pub outline: Color32,
     /// Selected rows, and buttons that already sit on glass.
     pub fill: Color32,
@@ -94,7 +90,7 @@ pub struct GlassMaterials {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FrostedMaterials {
-    /// Groups content, such as a card.
+    /// Groups content, such as a card. It is flat, without a rim or a shadow.
     pub surface: Material,
     /// Blurs the page where it scrolls under a bar. It has no edge or shadow of its own.
     pub edge: Material,
@@ -137,7 +133,7 @@ pub struct Radii {
     pub card: f32,
     /// Menus, popovers and tooltips.
     pub menu: f32,
-    /// Fields with several lines.
+    /// Text fields. A search field is a capsule.
     pub field: f32,
     /// Checkboxes and placeholders.
     pub small: f32,
@@ -156,9 +152,9 @@ impl Default for Radii {
         Self {
             modal: 34.0,
             panel: 24.0,
-            card: 16.0,
+            card: 12.0,
             menu: 18.0,
-            field: 12.0,
+            field: 6.0,
             small: 5.0,
         }
     }
@@ -228,9 +224,9 @@ impl Default for GlassTheme {
         let surface = |panel: Material| Material {
             refraction: 0.0,
             dispersion: 0.0,
-            highlight: panel.highlight * 0.4,
-            shadow: panel.shadow * 0.5,
-            shadow_blur: 16.0,
+            // A rim or a shadow would make content look as if it floats.
+            highlight: 0.0,
+            shadow: 0.0,
             ..panel
         };
         let edge = |base: Material, luma: [f32; 2], page: Color32| Material {
@@ -263,7 +259,7 @@ impl Default for GlassTheme {
                 destructive_text: Color32::from_rgb(176, 20, 34),
                 track: Color32::from_rgba_unmultiplied(90, 96, 112, 90),
                 separator: Color32::from_rgba_unmultiplied(90, 96, 112, 44),
-                outline: Color32::from_rgba_unmultiplied(90, 96, 112, 190),
+                outline: Color32::from_rgba_unmultiplied(90, 96, 112, 62),
                 fill: Color32::from_rgba_unmultiplied(90, 96, 112, 44),
                 field: Color32::from_rgba_unmultiplied(255, 255, 255, 205),
                 scrim: Color32::from_black_alpha(50),
@@ -288,7 +284,7 @@ impl Default for GlassTheme {
                 destructive_text: Color32::from_rgb(255, 158, 158),
                 track: Color32::from_rgba_unmultiplied(200, 206, 224, 70),
                 separator: Color32::from_rgba_unmultiplied(200, 206, 224, 30),
-                outline: Color32::from_rgba_unmultiplied(200, 206, 224, 130),
+                outline: Color32::from_rgba_unmultiplied(200, 206, 224, 38),
                 fill: Color32::from_rgba_unmultiplied(200, 206, 224, 40),
                 field: Color32::from_rgba_unmultiplied(16, 18, 24, 205),
                 scrim: Color32::from_black_alpha(110),
