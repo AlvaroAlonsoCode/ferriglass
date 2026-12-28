@@ -141,6 +141,7 @@ impl ShellUi<'_> {
             let padding = GlassTheme::get(ui.ctx()).padding;
             let mut builder = UiBuilder::new()
                 .max_rect(rect.shrink(padding))
+                .ui_stack_info(Glass::stack_info())
                 .accessibility_label(name);
             builder.accessibility_role = Some(Role::Complementary);
             let result = ui.scope_builder(builder, |ui| {

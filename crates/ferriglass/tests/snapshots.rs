@@ -4,7 +4,8 @@
 
 mod common;
 
-use common::both_modes;
+use backdrop::Wallpaper;
+use common::{both_modes, both_modes_over};
 use egui::{Popup, Rect, Theme, Vec2, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable as _};
 use ferriglass::components::{
@@ -13,8 +14,10 @@ use ferriglass::components::{
     dialog::Dialog,
     expanding_button::ExpandingButton,
     input::Input,
+    list::{List, ListRow},
     number_field::NumberField,
     popover::Popover,
+    select::Select,
     sidebar::{Sidebar, SidebarItem, SidebarSide, SidebarVariant},
     slider::Slider,
     switch::Switch,
@@ -106,7 +109,7 @@ fn number_field() {
 
 #[test]
 fn wheel() {
-    both_modes("wheel", [340.0, 130.0], |ui| {
+    both_modes_over(Wallpaper::Valley, "wheel", [340.0, 130.0], |ui| {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 20.0;
             for mut minutes in [15, 90] {
@@ -145,6 +148,35 @@ fn popover() {
     });
 }
 
+/// Straight on a picture, on a card, and in a row of a list.
+#[test]
+fn select() {
+    both_modes_over(Wallpaper::Valley, "select", [560.0, 190.0], |ui| {
+        let select = |ui: &mut egui::Ui, inline: bool| {
+            let mut fruit = 1;
+            let select = Select::new(&mut fruit, "Fruit")
+                .option(0, "Apple")
+                .option(1, "Pear")
+                .width(180.0);
+            if inline { select.inline() } else { select }.show(ui)
+        };
+        ui.horizontal_top(|ui| {
+            ui.spacing_mut().item_spacing.x = 24.0;
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 16.0;
+                select(ui, false);
+                Card::new().title("Order").width(180.0).show(ui, |ui| {
+                    select(ui, false);
+                });
+            });
+            List::new().title("Order").width(250.0).show(ui, |list| {
+                list.row("Fruit", |ui| select(ui, true));
+                list.text(ListRow::new("Price").value("€2"));
+            });
+        });
+    });
+}
+
 #[test]
 fn dialog() {
     both_modes("dialog", [460.0, 280.0], |ui| {
@@ -161,7 +193,7 @@ fn dialog() {
 
 #[test]
 fn merging() {
-    both_modes("merging", [560.0, 170.0], |ui| {
+    both_modes_over(Wallpaper::Lagoon, "merging", [560.0, 170.0], |ui| {
         let material = GlassTheme::colors(ui).glass.control;
         for (i, gap) in [28.0, 14.0, 9.0, 0.0, -24.0].into_iter().enumerate() {
             let mut glass = GlassContainer::new(material);
@@ -265,14 +297,14 @@ fn sidebars(ui: &mut egui::Ui, variant: SidebarVariant) {
 
 #[test]
 fn sidebar() {
-    both_modes("sidebar", [560.0, 280.0], |ui| {
+    both_modes_over(Wallpaper::Dunes, "sidebar", [560.0, 280.0], |ui| {
         sidebars(ui, SidebarVariant::Docked);
     });
 }
 
 #[test]
 fn floating_sidebar() {
-    both_modes("floating_sidebar", [560.0, 280.0], |ui| {
+    both_modes_over(Wallpaper::Dunes, "floating_sidebar", [560.0, 280.0], |ui| {
         sidebars(ui, SidebarVariant::Floating);
     });
 }

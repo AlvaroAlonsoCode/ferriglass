@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/ferriglass", "crates/cli", "examples/gallery", "examples/shell"]
+members = ["crates/ferriglass", "crates/cli", "examples/backdrop", "examples/gallery", "examples/shell"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,6 +12,7 @@ publish = false
 
 [workspace.dependencies]
 ferriglass = { path = "crates/ferriglass" }
+backdrop = { path = "examples/backdrop" }
 eframe = { version = "0.38.1", default-features = false, features = ["accesskit", "default_fonts", "wgpu", "wayland", "x11"] }
 egui = "0.38.1"
 egui-wgpu = "0.38.1"

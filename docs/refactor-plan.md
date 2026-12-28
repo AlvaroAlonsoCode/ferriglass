@@ -84,7 +84,9 @@ palettes have to add.
 - The docs say when a label needs a card behind it.
 - A stronger `track`, split into `track` for fills and `outline` for edges.
 
-Done when a test covers each one, and `contrast.rs` asks for 3:1 on outlines.
+Done when a test covers each one, and `contrast.rs` asks for 3:1 on outlines. Since
+[record 10](adr/0010-quiet-content.md) that only holds with `increase_contrast`; the default is 1.4:1, as on
+macOS.
 
 ### 2. Shared foundations (done)
 

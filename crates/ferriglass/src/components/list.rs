@@ -4,7 +4,10 @@ use egui::{
     vec2,
 };
 
-use crate::{Glass, GlassTheme, Radii, parts::focus_ring};
+use crate::{
+    GlassTheme, Radii,
+    parts::{focus_ring, group},
+};
 
 const SIDE: f32 = 16.0;
 const ICON: f32 = 32.0;
@@ -51,30 +54,31 @@ impl List {
         let colors = GlassTheme::colors(ui);
         let theme = GlassTheme::get(ui.ctx());
         let width = self.width.unwrap_or(ui.available_width());
-        let builder = UiBuilder::new().accessibility_role(Role::List);
+        let builder = UiBuilder::new()
+            .layout(Layout::top_down(Align::Min))
+            .accessibility_role(Role::List);
         ui.scope_builder(builder, |ui| {
             ui.set_max_width(width);
             ui.spacing_mut().item_spacing.y = 6.0;
-            let caption = |ui: &mut Ui, text: String| {
-                let text = RichText::new(text).size(theme.text.caption);
+            let caption = |ui: &mut Ui, text: RichText| {
                 let margin = Margin::symmetric(SIDE as i8, 0);
                 Frame::NONE.inner_margin(margin).show(ui, |ui| {
-                    ui.add(egui::Label::new(text.color(colors.muted)).wrap());
+                    ui.add(egui::Label::new(text).wrap());
                 });
             };
             if let Some(title) = self.title {
-                caption(ui, title);
+                let title = RichText::new(title).size(theme.text.body).strong();
+                caption(ui, title.color(colors.text));
             }
-            let result = Glass::new(colors.material.surface)
-                .radius(theme.radius.card)
-                .show(ui, |ui| {
-                    ui.set_width(width);
-                    ui.spacing_mut().item_spacing.y = 0.0;
-                    content(&mut ListUi { ui, first: true })
-                })
-                .inner;
+            let result = group(ui, 0.0, |ui| {
+                ui.set_width(width);
+                ui.spacing_mut().item_spacing.y = 0.0;
+                content(&mut ListUi { ui, first: true })
+            })
+            .inner;
             if let Some(footer) = self.footer {
-                caption(ui, footer);
+                let footer = RichText::new(footer).size(theme.text.caption);
+                caption(ui, footer.color(colors.muted));
             }
             result
         })

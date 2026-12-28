@@ -20,6 +20,7 @@ sample app, which puts them together. Last checked in December 2026.
 
 - Glass is only on controls, navigation and things that float. In content it competes with what it
   is meant to frame.
+- Controls on a card or a pane are flat. Only what floats over the page is glass.
 - No glass on glass. Two refracting layers blur each other and the edges turn muddy.
 - Few glass elements at once. Each one asks for attention, and each layer costs an offscreen capture.
 - A slider or switch knob is glass only while it's held, to show that it's being moved.
@@ -63,7 +64,8 @@ sample app, which puts them together. Last checked in December 2026.
 
 ### Shape and size
 
-- Corners are concentric: inner radius = outer radius - padding. Small controls are capsules.
+- Corners are concentric: inner radius = outer radius - padding. Small controls are capsules,
+  except text fields, which have small corners.
 - Dialogs and sheets are rounder than cards, and a sheet keeps a gap to the window edge.
 - Targets are 28 by 28 pt with a pointer (never under 20 by 20), and 44 by 44 for touch.
 - Controls are small next to what holds them. On macOS a switch is 36 by 16 pt, a slider's knob 20 by
@@ -102,8 +104,9 @@ sample app, which puts them together. Last checked in December 2026.
 | Dialog, sheet | dimmed page; flat buttons, added with `Dialog::actions` so that Cancel comes first and the main one last; a way out that isn't the main action; scrolls when it is taller than the window |
 | Settings, details | `List`: rows on one frosted surface, with the control at the end |
 | Popover, menu, tooltip | `glass.panel`; close to the trigger; no second background inside; icons for common actions |
-| Card | frosted, not glass; may hold glass buttons |
-| Fields, checkbox | opaque enough to read; a visible edge at rest; a clear focus ring |
+| Card | frosted, not glass; no rim or shadow; the controls on it are flat |
+| Fields, checkbox | opaque enough to read; a faint edge at rest, 1.4:1 as on macOS and 3:1 with `increase_contrast`; a clear focus ring |
+| Select | a button, not a field; `inline` in a row of a list |
 | Badge, avatar | flat; readable without its colour |
 | Glass shapes close together | one `GlassContainer`, so they merge instead of showing each other; same material for all |
 | One value from an ordered series | `Wheel`; a select when people should see every option |

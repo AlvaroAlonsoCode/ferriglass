@@ -1,6 +1,6 @@
 # 5. Glass for controls, not for content
 
-- Status: accepted
+- Status: accepted. Controls on cards are flat now, see [record 10](0010-quiet-content.md)
 - Date: 2026-12-26
 
 ## Context

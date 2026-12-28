@@ -67,13 +67,13 @@ impl Glass {
         self
     }
 
-    /// Whether `ui` is inside a glass surface. Glass on top of glass is hard to read, so controls
-    /// there should paint a flat colour instead.
+    /// Whether `ui` is on a surface already, glass or frosted. Glass is for what floats over the page,
+    /// so controls there should paint a flat colour instead.
     pub fn is_under(ui: &Ui) -> bool {
         ui.stack().iter().any(|parent| parent.tags().contains(TAG))
     }
 
-    /// Pass it to the builder of a `Ui` that you place on glass yourself, for [`Self::is_under`].
+    /// Pass it to the builder of a `Ui` that you place on a surface yourself, for [`Self::is_under`].
     /// [`Self::show`] already does.
     pub fn stack_info() -> UiStackInfo {
         UiStackInfo::default().with_tag(TAG)
@@ -90,10 +90,7 @@ impl Glass {
         let theme = GlassTheme::get(ui.ctx());
         let text = theme.palette(ui.visuals().dark_mode).text;
         let result = Frame::NONE.inner_margin(self.inner_margin).show(ui, |ui| {
-            let mut builder = UiBuilder::new();
-            if self.material.is_glass() {
-                builder = builder.ui_stack_info(Self::stack_info());
-            }
+            let builder = UiBuilder::new().ui_stack_info(Self::stack_info());
             ui.scope_builder(builder, |ui| {
                 ui.visuals_mut().override_text_color = Some(text);
                 if let Some((_, progress)) = self.opening {
@@ -205,10 +202,7 @@ impl GlassContainer {
         content: impl FnOnce(&mut Ui, &mut Self) -> R,
     ) -> InnerResponse<R> {
         let background = ui.painter().add(Shape::Noop);
-        let mut builder = UiBuilder::new();
-        if self.glass.material.is_glass() {
-            builder = builder.ui_stack_info(Glass::stack_info());
-        }
+        let builder = UiBuilder::new().ui_stack_info(Glass::stack_info());
         let result = ui.scope_builder(builder, |ui| content(ui, &mut self));
         let shape = self.shape(ui.painter());
         ui.painter().set(background, shape);

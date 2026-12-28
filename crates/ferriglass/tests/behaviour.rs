@@ -223,11 +223,11 @@ fn wheel_keeps_the_page_still() {
 }
 
 #[test]
-fn controls_know_when_they_are_on_glass() {
+fn controls_know_when_they_are_on_a_surface() {
     let mut harness: Harness<'_> = common::builder([400.0, 400.0], Theme::Light).build_ui(|ui| {
         assert!(!Glass::is_under(ui));
-        // Cards are content, so glass buttons on them are fine.
-        Card::new().show(ui, |ui| assert!(!Glass::is_under(ui)));
+        Card::new().show(ui, |ui| assert!(Glass::is_under(ui)));
+        List::new().show(ui, |list| assert!(Glass::is_under(list.ui)));
         Toolbar::new().show(ui, |ui| assert!(Glass::is_under(ui)));
         Sidebar::new(&mut true).show(ui, |bar| assert!(Glass::is_under(bar.ui)));
         Dialog::new(&mut true, "Delete?").show(ui.ctx(), |ui| {
@@ -407,6 +407,42 @@ fn select_picks_an_option_and_closes() {
     harness.run();
     assert_eq!(*harness.state(), 1);
     assert!(harness.query_by_label("Pear").is_none());
+}
+
+#[test]
+fn list_keeps_its_title_above_in_a_horizontal_layout() {
+    let harness = Harness::new_ui(|ui| {
+        ui.horizontal(|ui| {
+            List::new().title("Order").width(200.0).show(ui, |list| {
+                list.text("Fruit");
+            });
+        });
+    });
+    let title = harness.get_by_label("Order").rect();
+    let row = harness.get_by_label("Fruit").rect();
+    assert!(title.bottom() <= row.top(), "{title} and {row}");
+}
+
+#[test]
+fn inline_select_is_as_wide_as_its_value() {
+    let mut harness = Harness::new_ui_state(
+        |ui, fruit| {
+            Select::new(fruit, "Fruit")
+                .option(0, "Fig")
+                .option(1, "Pomegranate")
+                .inline()
+                .show(ui);
+        },
+        0,
+    );
+    let before = harness.get_by_label("Fruit").rect().width();
+    harness.get_by_label("Fruit").click();
+    harness.run();
+    harness.get_by_label("Pomegranate").click();
+    harness.run();
+    assert_eq!(*harness.state(), 1);
+    let after = harness.get_by_label("Fruit").rect().width();
+    assert!(after > before && after < 200.0, "{before} and {after}");
 }
 
 #[test]

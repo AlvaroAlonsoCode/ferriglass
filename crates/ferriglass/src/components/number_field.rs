@@ -92,7 +92,7 @@ impl Widget for NumberField<'_> {
             .inner;
         ui.ctx()
             .accesskit_node_builder(response.id, |node| node.set_label(self.label));
-        field(ui, background, &response, response.rect.height() / 2.0);
+        field(ui, background, &response, theme.radius.field);
         response
     }
 }

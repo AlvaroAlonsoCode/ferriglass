@@ -63,7 +63,7 @@ impl Widget for Input<'_> {
             .text_color(colors.text)
             .desired_width(self.width)
             .frame(Frame::NONE.inner_margin(Margin::symmetric(
-                12,
+                8,
                 ((height - line) / 2.0).max(0.0).round() as i8,
             )));
         if let Some(id) = self.id {
@@ -79,7 +79,7 @@ impl Widget for Input<'_> {
         ui.ctx()
             .accesskit_node_builder(response.id, |node| node.set_label(self.label));
 
-        field(ui, background, &response, response.rect.height() / 2.0);
+        field(ui, background, &response, theme.radius.field);
         response
     }
 }

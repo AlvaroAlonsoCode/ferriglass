@@ -1,7 +1,7 @@
 use std::ops::RangeInclusive;
 
 use egui::{
-    Key, Rect, Response, Sense, Stroke, StrokeKind, Ui, Widget, WidgetInfo, pos2, remap_clamp, vec2,
+    Key, Rect, Response, Sense, StrokeKind, Ui, Widget, WidgetInfo, pos2, remap_clamp, vec2,
 };
 
 use crate::{
@@ -75,9 +75,7 @@ impl Widget for Slider<'_> {
             let x = remap_clamp(value, min..=max, ends);
             let track = Rect::from_center_size(rect.center(), vec2(rect.width(), 6.0 * unit));
             let radius = track.height() / 2.0;
-            let outline = Stroke::new(1.0, colors.outline);
-            ui.painter()
-                .rect(track, radius, colors.track, outline, StrokeKind::Inside);
+            ui.painter().rect_filled(track, radius, colors.track);
             let filled = track.with_max_x(x);
             ui.painter().rect_filled(filled, radius, colors.accent);
 

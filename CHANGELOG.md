@@ -83,3 +83,15 @@
   - Breaking: `SidebarVariant::Docked` is the default. For the sidebar of before, use
     `.variant(SidebarVariant::Floating)`.
   - In an `AppShell`, the toolbar keeps 10 pt from a sidebar on either side. On the right it was 20.
+- Show the examples and the images in the documentation over pictures in the style of a desktop
+  wallpaper, with a light and a dark version, instead of flat shapes.
+- Make content as flat and as quiet as on macOS:
+  - Cards and lists have no shadow or rim, and corners of 12 instead of 16. The title of a list is bigger.
+  - Buttons, tabs, selects and wheels on a card, a list or an inspector are flat instead of glass.
+  - A `select` looks like a button instead of a text field. Add `Select::inline` for rows of a list.
+  - Text fields have small corners instead of being capsules, and `radius.field` is 6 instead of 12.
+  - The edges of empty fields, checkboxes and switches are much fainter, and a slider has none. Set
+    `increase_contrast` for strong ones.
+  - Add `parts::capsule` and `parts::group`.
+  - Breaking: `Glass::is_under` is also true on frosted surfaces, such as a card.
+- Fix a `list` in a horizontal layout, which put its title beside the rows.
