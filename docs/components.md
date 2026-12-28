@@ -273,11 +273,24 @@ Sheet::new(&mut self.filters, "Filters").show(ui.ctx(), |ui| {
 
 App navigation with a header, scrolling groups, submenus and a footer. An item can have a badge and a
 second line. The sidebar closes to a strip of icons or slides away, on either side of the window.
-Cmd+B or Ctrl+B toggles it. It fills the side of the window, as in macOS 27;
-`variant(SidebarVariant::Floating)` makes it a rounded panel with a gap around it, as in macOS 26.
+Cmd+B or Ctrl+B toggles it.
 `resizable` lets people drag its edge. In an [app shell](#app-shell) it closes on its own when the window
 gets too narrow; elsewhere, `min_page_width` does that.
 [Source](../crates/ferriglass/src/components/sidebar.rs)
+
+It fills the side of the window, as in macOS 27:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../crates/ferriglass/tests/snapshots/sidebar_dark.png">
+  <img alt="An open sidebar at the left edge and one closed to icons at the right edge" src="../crates/ferriglass/tests/snapshots/sidebar_light.png">
+</picture>
+
+With `.variant(SidebarVariant::Floating)` it's a rounded panel with a gap around it, as in macOS 26:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../crates/ferriglass/tests/snapshots/floating_sidebar_dark.png">
+  <img alt="The same two sidebars as rounded panels with a gap around them" src="../crates/ferriglass/tests/snapshots/floating_sidebar_light.png">
+</picture>
 
 ```rust
 // Paint the page's background first, so the glass has something behind it.

@@ -15,7 +15,7 @@ use ferriglass::components::{
     input::Input,
     number_field::NumberField,
     popover::Popover,
-    sidebar::{Sidebar, SidebarItem, SidebarVariant},
+    sidebar::{Sidebar, SidebarItem, SidebarSide, SidebarVariant},
     slider::Slider,
     switch::Switch,
     tabs::Tabs,
@@ -233,35 +233,59 @@ fn slider_held() {
     harness.snapshot("slider_held");
 }
 
-fn sidebar(ui: &mut egui::Ui, variant: SidebarVariant) {
+/// Open on the left, and closed to a strip of icons on the right.
+fn sidebars(ui: &mut egui::Ui, variant: SidebarVariant) {
     let window = ui.ctx().content_rect();
     ui.scope_builder(egui::UiBuilder::new().max_rect(window), |ui| {
         Sidebar::new(&mut true)
             .variant(variant)
-            .width(200.0)
+            .width(210.0)
             .show(ui, |bar| {
-                bar.item(SidebarItem::new("Home").icon("🏠").selected(true));
-                bar.item(SidebarItem::new("Search").icon("🔍"));
+                bar.content(|bar| {
+                    bar.group("Library", |bar| {
+                        bar.item(SidebarItem::new("Home").icon("🏠").selected(true));
+                        bar.item(SidebarItem::new("Search").icon("🔍"));
+                        let inbox = SidebarItem::new("Inbox").icon("✉").badge("12");
+                        bar.item(inbox.help("2 new today"));
+                    });
+                });
+                bar.footer(|bar| bar.item(SidebarItem::new("Settings").icon("⚙")));
+            });
+        Sidebar::new(&mut false)
+            .id(egui::Id::unique("closed"))
+            .side(SidebarSide::Right)
+            .variant(variant)
+            .show(ui, |bar| {
+                for (icon, name) in [("🏠", "Home"), ("🔍", "Search"), ("✉", "Inbox")] {
+                    bar.item(SidebarItem::new(name).icon(icon).selected(name == "Home"));
+                }
             });
     });
 }
 
 #[test]
+fn sidebar() {
+    both_modes("sidebar", [560.0, 280.0], |ui| {
+        sidebars(ui, SidebarVariant::Docked);
+    });
+}
+
+#[test]
 fn floating_sidebar() {
-    both_modes("floating_sidebar", [320.0, 240.0], |ui| {
-        sidebar(ui, SidebarVariant::Floating);
+    both_modes("floating_sidebar", [560.0, 280.0], |ui| {
+        sidebars(ui, SidebarVariant::Floating);
     });
 }
 
 #[test]
 fn sidebar_with_increased_contrast() {
-    both_modes("sidebar_increased_contrast", [320.0, 240.0], |ui| {
+    both_modes("sidebar_increased_contrast", [560.0, 280.0], |ui| {
         GlassTheme {
             increase_contrast: true,
             ..Default::default()
         }
         .apply(ui.ctx());
-        sidebar(ui, SidebarVariant::Docked);
+        sidebars(ui, SidebarVariant::Docked);
     });
 }
 
