@@ -132,7 +132,7 @@ impl Default for TypeScale {
 pub struct Radii {
     /// Dialogs and sheets.
     pub modal: f32,
-    /// The sidebar.
+    /// A floating sidebar.
     pub panel: f32,
     pub card: f32,
     /// Menus, popovers and tooltips.

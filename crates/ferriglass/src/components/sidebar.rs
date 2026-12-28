@@ -9,7 +9,7 @@ use egui::{
 };
 
 use super::tooltip::tooltip;
-use crate::{Glass, GlassTheme, Radii, parts::focus_ring};
+use crate::{Glass, GlassTheme, Material, Radii, parts::focus_ring};
 
 const ROW: f32 = 36.0;
 /// What a second line adds to a row.
@@ -28,11 +28,11 @@ pub enum SidebarSide {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SidebarVariant {
-    /// A rounded panel with a gap around it.
+    /// A pane from the top of the window to the bottom, with a thin line beside the page.
     #[default]
-    Floating,
-    /// Flush with the window edge.
     Docked,
+    /// A rounded panel of liquid glass with a gap around it.
+    Floating,
 }
 
 /// What is left of the sidebar when it's closed.
@@ -123,6 +123,14 @@ impl<'a> Sidebar<'a> {
         self
     }
 
+    /// The gap around it.
+    pub(super) fn margin(&self) -> f32 {
+        match self.variant {
+            SidebarVariant::Docked => 0.0,
+            SidebarVariant::Floating => MARGIN,
+        }
+    }
+
     /// Returns `None` while the sidebar is completely hidden.
     pub fn show<R>(
         mut self,
@@ -142,12 +150,9 @@ impl<'a> Sidebar<'a> {
             let saved = ui.data_mut(|d| d.get_persisted(width_id));
             self.width = saved.unwrap_or(usual).clamp(*range.start(), *range.end());
         }
-        let around = match self.variant {
-            SidebarVariant::Floating => 2.0 * MARGIN,
-            SidebarVariant::Docked => 0.0,
-        };
+        let margin = self.margin();
         if !fixed && let Some(page) = self.min_page {
-            let narrow = ui.available_width() < self.width + around + page;
+            let narrow = ui.available_width() < self.width + 2.0 * margin + page;
             self.fold(ui, narrow);
         }
         let shown = ui
@@ -158,9 +163,13 @@ impl<'a> Sidebar<'a> {
             return None;
         }
 
-        let (margin, radius) = match self.variant {
-            SidebarVariant::Floating => (MARGIN, GlassTheme::get(ui.ctx()).radius.panel),
-            SidebarVariant::Docked => (0.0, 0.0),
+        let radii = GlassTheme::get(ui.ctx()).radius;
+        let docked = self.variant == SidebarVariant::Docked;
+        // A docked sidebar has no corners for its rows to follow, so they look like those of a menu.
+        let (radius, row_radius) = if docked {
+            (0.0, Radii::inside(radii.menu, PADDING))
+        } else {
+            (radii.panel, Radii::inside(radii.panel, PADDING))
         };
         // Offcanvas keeps its layout while it slides; the icon strip really gets narrower.
         let (width, taken, expanded) = if offcanvas {
@@ -196,9 +205,24 @@ impl<'a> Sidebar<'a> {
                 // The panel would clip the shadow.
                 let mut painter = ui.painter().clone();
                 painter.set_clip_rect(ui.ctx().content_rect());
-                Glass::new(colors.glass.panel)
-                    .radius(radius)
-                    .paint(&painter, rect);
+                let material = if docked {
+                    // Bending the page would only show along the edges of the window.
+                    Material {
+                        highlight: 0.0,
+                        shadow: 0.0,
+                        ..colors.material.surface
+                    }
+                } else {
+                    colors.glass.panel
+                };
+                Glass::new(material).radius(radius).paint(&painter, rect);
+                if docked {
+                    let x = match self.side {
+                        SidebarSide::Left => rect.right() - 0.5,
+                        SidebarSide::Right => rect.left() + 0.5,
+                    };
+                    painter.vline(x, rect.y_range(), Stroke::new(1.0, colors.separator));
+                }
 
                 let mut builder = UiBuilder::new()
                     .max_rect(rect.shrink(PADDING))
@@ -213,6 +237,7 @@ impl<'a> Sidebar<'a> {
                         id: self.id,
                         expanded,
                         indent: 0.0,
+                        row_radius,
                     })
                 });
                 if let Some(range) = self.resizable
@@ -336,6 +361,7 @@ pub struct SidebarUi<'u> {
     id: Id,
     expanded: f32,
     indent: f32,
+    row_radius: f32,
 }
 
 impl SidebarUi<'_> {
@@ -358,6 +384,7 @@ impl SidebarUi<'_> {
             .unwrap_or(0.0);
         let height = (self.ui.available_height() - footer).max(0.0);
         let (id, expanded, indent) = (self.id, self.expanded, self.indent);
+        let row_radius = self.row_radius;
         // egui would fade to the colour of a plain panel, which shows on glass.
         self.ui.spacing_mut().scroll.fade.strength = 0.0;
         ScrollArea::vertical()
@@ -370,6 +397,7 @@ impl SidebarUi<'_> {
                     id,
                     expanded,
                     indent,
+                    row_radius,
                 })
             })
             .inner
@@ -466,9 +494,8 @@ impl SidebarUi<'_> {
 
         if ui.is_rect_visible(space) {
             let rect = space.with_min_x(space.left() + self.indent * expanded);
-            // Follows the curve of the panel around it.
             let theme = GlassTheme::get(ui.ctx());
-            let radius = Radii::inside(theme.radius.panel, PADDING);
+            let radius = self.row_radius;
             if selected {
                 ui.painter().rect_filled(rect, radius, colors.fill);
             }
@@ -549,6 +576,7 @@ impl SidebarUi<'_> {
             id: self.id,
             expanded: self.expanded,
             indent: self.indent,
+            row_radius: self.row_radius,
         }
     }
 

@@ -12,8 +12,9 @@ in egui. Use it from the crate, or copy it into your app with
 ## App shell
 
 The frame of an app: a page that fills the window, with a sidebar, a toolbar and an inspector over it.
-Each has its own material: floating glass, frosted glass at the window edge, and a plain page that
-blurs where it scrolls under the toolbar. Add the page last. `cargo run -p shell` shows a full example.
+The page is plain, the sidebar and the inspector are frosted panes at the window edges, and the groups in
+the toolbar are liquid glass. The page blurs where it scrolls under the toolbar. Add the page last.
+`cargo run -p shell` shows a full example.
 [Source](../crates/ferriglass/src/components/app_shell.rs)
 
 <picture>
@@ -271,8 +272,9 @@ Sheet::new(&mut self.filters, "Filters").show(ui.ctx(), |ui| {
 ## Sidebar
 
 App navigation with a header, scrolling groups, submenus and a footer. An item can have a badge and a
-second line. The sidebar closes to a strip of icons or slides away, from either side of the window,
-floating or docked. Cmd+B or Ctrl+B toggles it.
+second line. The sidebar closes to a strip of icons or slides away, on either side of the window.
+Cmd+B or Ctrl+B toggles it. It fills the side of the window, as in macOS 27;
+`variant(SidebarVariant::Floating)` makes it a rounded panel with a gap around it, as in macOS 26.
 `resizable` lets people drag its edge. In an [app shell](#app-shell) it closes on its own when the window
 gets too narrow; elsewhere, `min_page_width` does that.
 [Source](../crates/ferriglass/src/components/sidebar.rs)

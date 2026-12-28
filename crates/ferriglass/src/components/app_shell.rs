@@ -7,7 +7,7 @@ use super::sidebar::{Sidebar, SidebarUi};
 use super::toolbar::{Toolbar, ToolbarRow};
 use crate::{Glass, GlassTheme, Material};
 
-/// Around the toolbar, the same as around a floating sidebar.
+/// Around the toolbar.
 const GAP: f32 = 10.0;
 /// In a window too narrow for this, the sidebar and the inspector go over the page.
 const MIN_PAGE: f32 = 320.0;
@@ -15,8 +15,8 @@ const MIN_PAGE: f32 = 320.0;
 /// The frame of an app: a page that fills the window, with a sidebar, a toolbar and an inspector
 /// over it. Add those first and the page last, as with egui's panels.
 ///
-/// Each part has its own material. The sidebar and the toolbar groups are liquid glass that floats;
-/// the inspector is a frosted pane at the edge of the window; the page is plain, and blurs where it
+/// Each part has its own material. The toolbar groups are liquid glass that floats; the sidebar and
+/// the inspector are frosted panes at the edges of the window; the page is plain, and blurs where it
 /// scrolls under the toolbar.
 #[must_use = "call show"]
 pub struct AppShell {
@@ -64,7 +64,7 @@ impl AppShell {
                 inspector_width: self.inspector_width,
                 window,
                 safe: window,
-                bar: window.x_range(),
+                bar: window.x_range().shrink(GAP),
                 titled: false,
             })
         })
@@ -90,20 +90,21 @@ impl ShellUi<'_> {
         self.safe
     }
 
-    /// App navigation, floating over the page. It closes on its own in a narrow window.
+    /// App navigation, over the page. It closes on its own in a narrow window.
     pub fn sidebar<R>(
         &mut self,
         sidebar: Sidebar<'_>,
         content: impl FnOnce(&mut SidebarUi<'_>) -> R,
     ) -> Option<InnerResponse<R>> {
         let sidebar = sidebar.min_page_width(MIN_PAGE);
+        let gap = GAP - sidebar.margin();
         let result = self.layer("sidebar", self.safe, |ui| {
             let result = sidebar.show(ui, content);
             let rect = result.as_ref().map(|r| r.response.rect);
             (rect.unwrap_or(Rect::ZERO), result)
         });
         if let Some(result) = &result {
-            self.cover(result.response.rect);
+            self.cover(result.response.rect, gap);
         }
         result
     }
@@ -153,7 +154,7 @@ impl ShellUi<'_> {
             });
             (rect, result.inner)
         });
-        self.cover(rect.intersect(self.window));
+        self.cover(rect.intersect(self.window), GAP);
         Some(result)
     }
 
@@ -162,7 +163,7 @@ impl ShellUi<'_> {
         let height = GlassTheme::get(self.ui.ctx()).control_height + 8.0;
         let top = self.window.top() + GAP;
         let left = self.bar.min.max(self.window.left() + GAP);
-        let right = (self.bar.max - GAP).max(left);
+        let right = self.bar.max.max(left);
         let rect = Rect::from_x_y_ranges(left..=right, top..=top + height);
         let (titled, result) = self.layer("toolbar", rect, |ui| {
             let row = Toolbar::row(ui, |row| {
@@ -235,14 +236,14 @@ impl ShellUi<'_> {
         content(self.ui, self.safe)
     }
 
-    fn cover(&mut self, rect: Rect) {
+    fn cover(&mut self, rect: Rect, gap: f32) {
         let (mut safe, mut bar) = (self.safe, self.bar);
         if rect.center().x < self.window.center().x {
             safe.min.x = rect.right();
-            bar.min = rect.right();
+            bar.min = rect.right() + gap;
         } else {
             safe.max.x = rect.left();
-            bar.max = rect.left();
+            bar.max = rect.left() - gap;
         }
         self.bar = bar;
         if safe.width() >= MIN_PAGE {

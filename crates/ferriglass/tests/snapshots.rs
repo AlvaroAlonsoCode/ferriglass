@@ -15,6 +15,7 @@ use ferriglass::components::{
     input::Input,
     number_field::NumberField,
     popover::Popover,
+    sidebar::{Sidebar, SidebarItem, SidebarVariant},
     slider::Slider,
     switch::Switch,
     tabs::Tabs,
@@ -230,6 +231,38 @@ fn slider_held() {
     harness.drag_at(knob);
     harness.run_steps(30);
     harness.snapshot("slider_held");
+}
+
+fn sidebar(ui: &mut egui::Ui, variant: SidebarVariant) {
+    let window = ui.ctx().content_rect();
+    ui.scope_builder(egui::UiBuilder::new().max_rect(window), |ui| {
+        Sidebar::new(&mut true)
+            .variant(variant)
+            .width(200.0)
+            .show(ui, |bar| {
+                bar.item(SidebarItem::new("Home").icon("🏠").selected(true));
+                bar.item(SidebarItem::new("Search").icon("🔍"));
+            });
+    });
+}
+
+#[test]
+fn floating_sidebar() {
+    both_modes("floating_sidebar", [320.0, 240.0], |ui| {
+        sidebar(ui, SidebarVariant::Floating);
+    });
+}
+
+#[test]
+fn sidebar_with_increased_contrast() {
+    both_modes("sidebar_increased_contrast", [320.0, 240.0], |ui| {
+        GlassTheme {
+            increase_contrast: true,
+            ..Default::default()
+        }
+        .apply(ui.ctx());
+        sidebar(ui, SidebarVariant::Docked);
+    });
 }
 
 #[test]

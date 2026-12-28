@@ -1,6 +1,6 @@
 # 6. The page runs beneath the panels
 
-- Status: accepted
+- Status: accepted. The sidebar no longer floats by default, see [record 9](0009-docked-sidebar.md)
 - Date: 2026-12-27
 
 ## Context

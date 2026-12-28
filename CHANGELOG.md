@@ -78,3 +78,8 @@
   - Breaking: `control_height` is 28 by default, `radius.small` 5, `radius.card` 16 and `radius.field` 12.
     `Palette` has a new `separator` colour.
 - Fix `Toolbar::row` running past its edge by a few points when its title is cut short.
+- Dock the sidebar, as macOS 27 does: it fills the side of the window, with a thin line beside the page
+  instead of a gap, a rim and a shadow.
+  - Breaking: `SidebarVariant::Docked` is the default. For the sidebar of before, use
+    `.variant(SidebarVariant::Floating)`.
+  - In an `AppShell`, the toolbar keeps 10 pt from a sidebar on either side. On the right it was 20.

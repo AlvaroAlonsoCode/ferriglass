@@ -25,7 +25,9 @@ use ferriglass::{
         search_field::SearchField,
         select::Select,
         sheet::Sheet,
-        sidebar::{Sidebar, SidebarCollapse, SidebarItem, sidebar_trigger},
+        sidebar::{
+            Sidebar, SidebarCollapse, SidebarItem, SidebarSide, SidebarVariant, sidebar_trigger,
+        },
         slider::Slider,
         switch::Switch,
         tabs::Tabs,
@@ -527,10 +529,10 @@ fn nav(collapse: SidebarCollapse) -> Harness<'static, Nav> {
 fn sidebar_navigates_and_collapses_to_icons() {
     let mut harness = nav(SidebarCollapse::Icons);
     harness.run();
-    assert_eq!(harness.state().page_left, EDGE + 260.0);
+    assert_eq!(harness.state().page_left, EDGE + 240.0);
     let footer = harness.state().footer;
     assert!(
-        footer.bottom() > 370.0 && footer.bottom() <= 380.0,
+        footer.bottom() > 375.0 && footer.bottom() <= 385.0,
         "{footer}"
     );
     harness.get_by_label("Albums").click();
@@ -539,7 +541,7 @@ fn sidebar_navigates_and_collapses_to_icons() {
 
     harness.get_by_label("Toggle sidebar").click();
     harness.run();
-    assert_eq!(harness.state().page_left, EDGE + 76.0);
+    assert_eq!(harness.state().page_left, EDGE + 56.0);
     assert!(harness.query_by_label("Family").is_none());
     harness.get_by_label("Photos").click();
     harness.run();
@@ -629,7 +631,7 @@ fn sidebar_that_never_collapses_ignores_the_shortcut() {
     harness.run();
     harness.key_press_modifiers(egui::Modifiers::COMMAND, Key::B);
     harness.run();
-    assert_eq!(harness.state().page_left, EDGE + 260.0);
+    assert_eq!(harness.state().page_left, EDGE + 240.0);
 }
 
 /// Red on the left half and blue on the right one.
@@ -668,6 +670,7 @@ fn mirrored_glass_reflects_only_what_was_painted_before_it() {
 
 struct Shell {
     sidebar: bool,
+    variant: SidebarVariant,
     inspector: bool,
     window: bool,
     clicked: u32,
@@ -691,7 +694,7 @@ fn shell_in(builder: HarnessBuilder<Shell>) -> Harness<'static, Shell> {
             let builder = egui::UiBuilder::new().max_rect(all);
             ui.scope_builder(builder, |ui| {
                 AppShell::new().show(ui, |shell| {
-                    let sidebar = Sidebar::new(&mut state.sidebar);
+                    let sidebar = Sidebar::new(&mut state.sidebar).variant(state.variant);
                     shell.sidebar(sidebar.collapse(SidebarCollapse::Offcanvas), |bar| {
                         bar.item(SidebarItem::new("Photos"));
                     });
@@ -731,6 +734,7 @@ fn shell_in(builder: HarnessBuilder<Shell>) -> Harness<'static, Shell> {
         },
         Shell {
             sidebar: true,
+            variant: SidebarVariant::default(),
             inspector: false,
             window: false,
             clicked: 0,
@@ -771,16 +775,59 @@ fn shell_keeps_a_safe_area_between_its_panels() {
     harness.run();
     let toolbar = 56.0;
     let safe = |left: f32, right: f32| Rect::from_min_max(pos2(left, toolbar), pos2(right, 600.0));
-    assert_eq!(harness.state().safe, safe(260.0, 1000.0));
+    assert_eq!(harness.state().safe, safe(240.0, 1000.0));
     harness.state_mut().inspector = true;
     harness.run();
-    assert_eq!(harness.state().safe, safe(260.0, 720.0));
+    assert_eq!(harness.state().safe, safe(240.0, 720.0));
     harness.get_by_label("12 MB");
     let star = harness.get_by_label("Favourite").rect();
     assert_eq!(star.right(), 720.0 - 10.0 - 4.0);
     harness.state_mut().sidebar = false;
     harness.run();
     assert_eq!(harness.state().safe, safe(0.0, 720.0));
+}
+
+#[test]
+fn shell_toolbar_keeps_its_distance_from_either_sidebar() {
+    for (variant, page) in [
+        (SidebarVariant::Docked, 240.0_f32),
+        (SidebarVariant::Floating, 260.0),
+    ] {
+        for side in [SidebarSide::Left, SidebarSide::Right] {
+            let bar = Cell::new(Rect::NOTHING);
+            let safe = Cell::new(Rect::NOTHING);
+            let mut harness = Harness::builder()
+                .with_size([1000.0, 400.0])
+                .build_ui(|ui| {
+                    let builder = egui::UiBuilder::new().max_rect(ui.ctx().content_rect());
+                    ui.scope_builder(builder, |ui| {
+                        AppShell::new().show(ui, |shell| {
+                            let mut open = true;
+                            let sidebar = Sidebar::new(&mut open).side(side).variant(variant);
+                            shell.sidebar(sidebar, |bar| bar.item(SidebarItem::new("Photos")));
+                            shell.toolbar(|row| bar.set(row.ui.max_rect()));
+                            safe.set(shell.safe_area());
+                        });
+                    });
+                });
+            harness.run();
+            // 10 pt from what is painted, whether or not there is a gap around it.
+            let painted = page.min(250.0) + 10.0;
+            let (near, far, edge) = match side {
+                SidebarSide::Left => (bar.get().left(), bar.get().right(), safe.get().left()),
+                SidebarSide::Right => (
+                    1000.0 - bar.get().right(),
+                    1000.0 - bar.get().left(),
+                    1000.0 - safe.get().right(),
+                ),
+            };
+            assert_eq!(
+                (near, far, edge),
+                (painted, 990.0, page),
+                "{variant:?} {side:?}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -830,6 +877,13 @@ fn shell_stays_under_windows() {
 fn shell_reflects_the_picture_beneath_the_sidebar() {
     let mut harness = drawn_shell([640.0, 300.0]);
     harness.run_steps(3);
+    // It shows through a docked one.
+    let image = harness.render().expect("render");
+    let [r, g, b, _] = image.get_pixel(200, 140).0;
+    assert!(r > g + 10 && r > b + 10, "expected red, got {r} {g} {b}");
+
+    harness.state_mut().variant = SidebarVariant::Floating;
+    harness.run_steps(3);
     // In the gap beside the sidebar and in its shadow, below the toolbar.
     let image = harness.render().expect("render");
     let [r, g, b, _] = image.get_pixel(4, 140).0;
@@ -862,6 +916,7 @@ fn shell_darkens_a_white_picture_behind_its_text() {
 #[test]
 fn shell_works_without_transparency() {
     let mut harness = drawn_shell([640.0, 300.0]);
+    harness.state_mut().variant = SidebarVariant::Floating;
     GlassTheme {
         reduce_transparency: true,
         ..Default::default()
@@ -1293,11 +1348,11 @@ fn sidebar_can_be_resized_within_limits() {
     });
     harness.run();
     let start = left.get();
-    let edge = start - 10.0;
+    let edge = start;
     let mut drag = |to: f32| {
-        harness.hover_at(pos2(left.get() - 10.0, 150.0));
+        harness.hover_at(pos2(left.get(), 150.0));
         harness.run_steps(2);
-        harness.drag_at(pos2(left.get() - 10.0, 150.0));
+        harness.drag_at(pos2(left.get(), 150.0));
         harness.run_steps(2);
         harness.hover_at(pos2(to, 150.0));
         harness.run_steps(3);
