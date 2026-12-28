@@ -5,6 +5,7 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
+use backdrop::Wallpaper;
 use egui::{Color32, Rect, Theme, Ui, mutex::RwLock, pos2, vec2};
 use egui_kittest::{Harness, HarnessBuilder, wgpu::WgpuTestRenderer};
 use ferriglass::egui_wgpu::{RenderState, Renderer, RendererOptions};
@@ -73,12 +74,25 @@ pub fn busy_background(ui: &Ui) {
     }
 }
 
-/// Snapshot in light and dark mode.
+/// Snapshot in light and dark mode, over the stripes.
 pub fn both_modes(name: &str, size: [f32; 2], ui: impl Fn(&mut Ui)) {
+    snapshot(name, size, busy_background, ui);
+}
+
+/// The same over a picture, for the images in the documentation.
+pub fn both_modes_over(wallpaper: Wallpaper, name: &str, size: [f32; 2], ui: impl Fn(&mut Ui)) {
+    let picture = |ui: &Ui| {
+        let dark = ui.visuals().dark_mode;
+        wallpaper.paint(ui.painter(), ui.ctx().content_rect(), dark, 0.0);
+    };
+    snapshot(name, size, picture, ui);
+}
+
+fn snapshot(name: &str, size: [f32; 2], background: impl Fn(&Ui), ui: impl Fn(&mut Ui)) {
     let failed = Cell::new(Vec::new());
     for theme in [Theme::Light, Theme::Dark] {
         let mut harness: Harness<'_> = builder(size, theme).build_ui(|root| {
-            busy_background(root);
+            background(root);
             egui::Frame::NONE
                 .inner_margin(20.0)
                 .show(root, |root| ui(root));

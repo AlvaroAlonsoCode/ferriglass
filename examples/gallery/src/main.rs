@@ -1,8 +1,8 @@
 //! Every component over a background you can change.
 
+use backdrop::Wallpaper;
 use eframe::egui::{
-    self, Align2, Area, Color32, Id, Key, KeyboardShortcut, Mesh, Modifiers, Pos2, Rect, Shape,
-    Theme, Ui, Vec2, pos2, vec2,
+    self, Align2, Area, Color32, Id, Key, KeyboardShortcut, Modifiers, Theme, Ui, pos2, vec2,
 };
 use ferriglass::{
     GlassTheme,
@@ -34,8 +34,8 @@ use ferriglass::{
 
 #[derive(Clone, Copy, PartialEq)]
 enum Background {
-    Orbs,
-    Stripes,
+    Picture(Wallpaper),
+    /// The hardest case for text on glass.
     Text,
 }
 
@@ -105,7 +105,7 @@ impl Gallery {
             ferriglass::install(&cc.egui_ctx, render_state);
         }
         Self {
-            background: Background::Orbs,
+            background: Background::Picture(Wallpaper::Dunes),
             sidebar: true,
             animate: true,
             solid: false,
@@ -134,8 +134,9 @@ impl Gallery {
             bar.content(|bar| {
                 bar.group("Background", |bar| {
                     for (value, icon, name) in [
-                        (Background::Orbs, "🎨", "Orbs"),
-                        (Background::Stripes, "📊", "Stripes"),
+                        (Background::Picture(Wallpaper::Dunes), "☀", "Dunes"),
+                        (Background::Picture(Wallpaper::Valley), "🗻", "Valley"),
+                        (Background::Picture(Wallpaper::Lagoon), "🌊", "Lagoon"),
                         (Background::Text, "📖", "Text"),
                     ] {
                         let selected = self.background == value;
@@ -304,36 +305,12 @@ impl Gallery {
         let area = ui.ctx().content_rect();
         let dark = ui.visuals().dark_mode;
         let painter = ui.painter();
-        let base = Color32::from_gray(if dark { 16 } else { 238 });
-        painter.rect_filled(area, 0.0, base);
-        let colors = [
-            Color32::from_rgb(255, 94, 87),
-            Color32::from_rgb(64, 120, 255),
-            Color32::from_rgb(40, 200, 120),
-            Color32::from_rgb(255, 189, 46),
-            Color32::from_rgb(176, 82, 222),
-        ];
         match self.background {
-            Background::Orbs => {
-                for (i, color) in colors.iter().enumerate() {
-                    let phase = self.time * 0.25 + i as f32 * 1.3;
-                    let center = area.center()
-                        + vec2(phase.cos() * 0.36, (phase * 1.4).sin() * 0.34) * area.size();
-                    painter.add(orb(center, 210.0, *color));
-                }
-            }
-            Background::Stripes => {
-                let mut x = area.left() - 80.0 + (self.time * 20.0) % 400.0 - 400.0;
-                for color in colors.iter().cycle() {
-                    if x > area.right() {
-                        break;
-                    }
-                    let bar = Rect::from_min_size(pos2(x, area.top()), vec2(40.0, area.height()));
-                    painter.rect_filled(bar, 0.0, *color);
-                    x += 80.0;
-                }
+            Background::Picture(wallpaper) => {
+                wallpaper.paint(painter, area, dark, self.time * 0.05);
             }
             Background::Text => {
+                painter.rect_filled(area, 0.0, GlassTheme::colors(ui).page);
                 let ink = Color32::from_gray(if dark { 225 } else { 40 });
                 let mut y = area.top() - (self.time * 20.0) % 34.0;
                 while y < area.bottom() {
@@ -351,18 +328,6 @@ impl Gallery {
     }
 }
 
-fn orb(center: Pos2, radius: f32, color: Color32) -> Shape {
-    const STEPS: u32 = 48;
-    let mut mesh = Mesh::default();
-    mesh.colored_vertex(center, color);
-    for i in 0..STEPS {
-        let angle = i as f32 / STEPS as f32 * std::f32::consts::TAU;
-        mesh.colored_vertex(center + radius * Vec2::angled(angle), Color32::TRANSPARENT);
-        mesh.add_triangle(0, 1 + i, 1 + (i + 1) % STEPS);
-    }
-    Shape::mesh(mesh)
-}
-
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
@@ -378,7 +343,7 @@ mod tests {
                 .wgpu()
                 .build_eframe(|cc| Gallery {
                     animate: false,
-                    time: 3.0,
+                    time: 0.0,
                     ..Gallery::new(cc)
                 });
             harness.run_steps(4);

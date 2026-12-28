@@ -4,7 +4,8 @@
 
 mod common;
 
-use common::both_modes;
+use backdrop::Wallpaper;
+use common::{both_modes, both_modes_over};
 use egui::{Popup, Rect, Theme, Vec2, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable as _};
 use ferriglass::components::{
@@ -106,7 +107,7 @@ fn number_field() {
 
 #[test]
 fn wheel() {
-    both_modes("wheel", [340.0, 130.0], |ui| {
+    both_modes_over(Wallpaper::Valley, "wheel", [340.0, 130.0], |ui| {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 20.0;
             for mut minutes in [15, 90] {
@@ -161,7 +162,7 @@ fn dialog() {
 
 #[test]
 fn merging() {
-    both_modes("merging", [560.0, 170.0], |ui| {
+    both_modes_over(Wallpaper::Lagoon, "merging", [560.0, 170.0], |ui| {
         let material = GlassTheme::colors(ui).glass.control;
         for (i, gap) in [28.0, 14.0, 9.0, 0.0, -24.0].into_iter().enumerate() {
             let mut glass = GlassContainer::new(material);
@@ -265,14 +266,14 @@ fn sidebars(ui: &mut egui::Ui, variant: SidebarVariant) {
 
 #[test]
 fn sidebar() {
-    both_modes("sidebar", [560.0, 280.0], |ui| {
+    both_modes_over(Wallpaper::Dunes, "sidebar", [560.0, 280.0], |ui| {
         sidebars(ui, SidebarVariant::Docked);
     });
 }
 
 #[test]
 fn floating_sidebar() {
-    both_modes("floating_sidebar", [560.0, 280.0], |ui| {
+    both_modes_over(Wallpaper::Dunes, "floating_sidebar", [560.0, 280.0], |ui| {
         sidebars(ui, SidebarVariant::Floating);
     });
 }

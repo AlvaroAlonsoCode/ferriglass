@@ -133,7 +133,8 @@ Register `name` in all of these. Tests fail if one is missing, except for the la
 6. `docs/components.md`: a `## Name` section with a line of description, a link and an example
 7. `example` in `crates/ferriglass/tests/inventory.rs`, which draws the overview
 8. `crates/ferriglass/tests/behaviour.rs`: a test of what it does
-9. `crates/ferriglass/tests/snapshots.rs`: a picture of it in light and dark, with `both_modes`
+9. `crates/ferriglass/tests/snapshots.rs`: a picture of it in light and dark, with `both_modes`, or
+   with `both_modes_over` a wallpaper if the documentation shows it
 10. The list in `README.md`
 11. `CHANGELOG.md`
 
@@ -142,6 +143,9 @@ Register `name` in all of these. Tests fail if one is missing, except for the la
 
 In `behaviour.rs`, use `common::builder` only when the test reads pixels, and then a small window and a
 few frames: CI draws in software, and on Windows that is slow enough to time out.
+
+The wallpapers are in `examples/backdrop`, which the examples share. Text that isn't on glass goes in a
+`Card` over them.
 
 The images are only compared on macOS. On Linux, install `mesa-vulkan-drivers` and change
 `target_os = "macos"` to `"linux"` in a scratch copy to look at them; don't commit those. When CI fails

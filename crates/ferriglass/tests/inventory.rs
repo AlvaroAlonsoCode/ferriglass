@@ -5,6 +5,7 @@ mod common;
 
 use std::{fs, path::Path};
 
+use backdrop::Wallpaper;
 use egui::{
     Align2, Color32, ColorImage, CornerRadius, FontId, Key, KeyboardShortcut, Modifiers, Popup,
     Rect, TextureOptions, Theme, Ui, UiBuilder, Vec2, pos2, vec2,
@@ -78,16 +79,8 @@ fn example(name: &str, ui: &mut Ui) {
                     page.hero(
                         TILE.y,
                         |ui, rect| {
-                            let sky = Color32::from_rgb(64, 120, 255);
-                            ui.painter().rect_filled(rect, 0.0, sky);
-                            for (x, size, color) in [
-                                (0.12, 60.0, Color32::from_rgb(255, 189, 46)),
-                                (0.45, 90.0, Color32::from_rgb(255, 94, 87)),
-                                (0.9, 110.0, Color32::from_rgb(40, 200, 120)),
-                            ] {
-                                let center = rect.lerp_inside(vec2(x, 0.55));
-                                ui.painter().circle_filled(center, size / 2.0, color);
-                            }
+                            let dark = ui.visuals().dark_mode;
+                            Wallpaper::Dunes.paint(ui.painter(), rect, dark, 0.0);
                         },
                         |_| {},
                     );
@@ -236,9 +229,11 @@ fn example(name: &str, ui: &mut Ui) {
                 ui.add(Badge::new("v0.1").variant(BadgeVariant::Outline));
             });
         }),
-        "checkbox" => centered(ui, [130.0, 62.0], |ui| {
-            ui.add(Checkbox::new(&mut true, "Remember me"));
-            ui.add(Checkbox::new(&mut false, "Send updates"));
+        "checkbox" => centered(ui, [186.0, 86.0], |ui| {
+            Card::new().width(150.0).show(ui, |ui| {
+                ui.add(Checkbox::new(&mut true, "Remember me"));
+                ui.add(Checkbox::new(&mut false, "Send updates"));
+            });
         }),
         "dropdown_menu" => centered(ui, [190.0, 176.0], |ui| {
             let trigger = ui.add(Button::new("File"));
@@ -251,13 +246,15 @@ fn example(name: &str, ui: &mut Ui) {
                 menu.item(MenuItem::new("Delete").icon("🗑").destructive());
             });
         }),
-        "label" => centered(ui, [220.0, 84.0], |ui| {
-            Label::new("Email")
-                .required()
-                .help("We only use it to sign you in")
-                .show(ui, |ui| {
-                    ui.add(Input::new(&mut "ferris@example.com".to_owned(), "Email"))
-                });
+        "label" => centered(ui, [256.0, 116.0], |ui| {
+            Card::new().width(220.0).show(ui, |ui| {
+                Label::new("Email")
+                    .required()
+                    .help("We only use it to sign you in")
+                    .show(ui, |ui| {
+                        ui.add(Input::new(&mut "ferris@example.com".to_owned(), "Email"))
+                    });
+            });
         }),
         "select" => centered(ui, [200.0, 130.0], |ui| {
             let id = ui.next_auto_id();
@@ -267,16 +264,17 @@ fn example(name: &str, ui: &mut Ui) {
                 .option(1, "Pear")
                 .show(ui);
         }),
-        "separator" => centered(ui, [240.0, 80.0], |ui| {
-            ui.visuals_mut().override_text_color = Some(ferriglass::GlassTheme::colors(ui).text);
-            ui.label("ferriglass");
-            ui.add(Separator::horizontal());
-            ui.horizontal(|ui| {
-                ui.label("Docs");
-                ui.add(Separator::vertical());
-                ui.label("Source");
-                ui.add(Separator::vertical());
-                ui.label("Decisions");
+        "separator" => centered(ui, [276.0, 90.0], |ui| {
+            Card::new().width(240.0).show(ui, |ui| {
+                ui.label("ferriglass");
+                ui.add(Separator::horizontal());
+                ui.horizontal(|ui| {
+                    ui.label("Docs");
+                    ui.add(Separator::vertical());
+                    ui.label("Source");
+                    ui.add(Separator::vertical());
+                    ui.label("Decisions");
+                });
             });
         }),
         "sheet" => {
@@ -333,27 +331,10 @@ fn example(name: &str, ui: &mut Ui) {
 
 fn background(ui: &Ui, index: usize) {
     let area = ui.ctx().content_rect();
-    let base = if ui.visuals().dark_mode { 24 } else { 226 };
-    ui.painter()
-        .rect_filled(area, 0.0, Color32::from_gray(base));
-    let colors = [
-        Color32::from_rgb(255, 94, 87),
-        Color32::from_rgb(64, 120, 255),
-        Color32::from_rgb(40, 200, 120),
-        Color32::from_rgb(255, 189, 46),
-        Color32::from_rgb(176, 82, 222),
-    ];
-    // Flat shapes show the blur well and keep the image small.
-    for (i, x) in [0.12, 0.5, 0.88].into_iter().enumerate() {
-        let y = if (i + index).is_multiple_of(2) {
-            0.25
-        } else {
-            0.8
-        };
-        let center = area.min + area.size() * vec2(x, y);
-        let color = colors[(index + i) % colors.len()];
-        ui.painter().circle_filled(center, 62.0, color);
-    }
+    // Neighbours are different, sideways and downwards.
+    let kind = (index % COLUMNS + index / COLUMNS) % Wallpaper::ALL.len();
+    let dark = ui.visuals().dark_mode;
+    Wallpaper::ALL[kind].paint(ui.painter(), area, dark, index as f32 * 0.12);
 }
 
 fn tile(name: &str, index: usize, theme: Theme) -> ColorImage {

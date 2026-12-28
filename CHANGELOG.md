@@ -83,3 +83,5 @@
   - Breaking: `SidebarVariant::Docked` is the default. For the sidebar of before, use
     `.variant(SidebarVariant::Floating)`.
   - In an `AppShell`, the toolbar keeps 10 pt from a sidebar on either side. On the right it was 20.
+- Show the examples and the images in the documentation over pictures in the style of a desktop
+  wallpaper, with a light and a dark version, instead of flat shapes.
