@@ -33,7 +33,7 @@ impl Separator {
 
 impl Widget for Separator {
     fn ui(self, ui: &mut Ui) -> Response {
-        let color = GlassTheme::colors(ui).track;
+        let color = GlassTheme::colors(ui).separator;
         let size = if self.vertical {
             let height = GlassTheme::get(ui.ctx()).control_height * 0.6;
             vec2(9.0, self.length.unwrap_or(height))

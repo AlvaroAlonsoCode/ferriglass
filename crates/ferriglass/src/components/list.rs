@@ -6,7 +6,6 @@ use egui::{
 
 use crate::{Glass, GlassTheme, Radii, parts::focus_ring};
 
-const ROW: f32 = 44.0;
 const SIDE: f32 = 16.0;
 const ICON: f32 = 32.0;
 /// Between the edge of the list and the highlight of a row.
@@ -189,7 +188,7 @@ impl ListUi<'_> {
         let text_height = label.size().y + help.as_ref().map_or(0.0, |help| help.size().y + 2.0);
 
         let sense = if link { Sense::click() } else { Sense::hover() };
-        let size = vec2(width, (text_height + 20.0).max(ROW));
+        let size = vec2(width, (text_height + 16.0).max(theme.control_height + 10.0));
         let (rect, response) = ui.allocate_exact_size(size, sense);
         if link {
             response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), &row.label));
@@ -209,7 +208,7 @@ impl ListUi<'_> {
         }
 
         if !first {
-            let line = Stroke::new(1.0, colors.track);
+            let line = Stroke::new(1.0, colors.separator);
             let columns = rect.left() + start..=rect.right() - SIDE;
             ui.painter().hline(columns, rect.top(), line);
         }

@@ -65,7 +65,10 @@ sample app, which puts them together. Last checked in December 2026.
 
 - Corners are concentric: inner radius = outer radius - padding. Small controls are capsules.
 - Dialogs and sheets are rounder than cards, and a sheet keeps a gap to the window edge.
-- Targets are at least 28 by 28 pt with a pointer, 44 by 44 for touch.
+- Targets are 28 by 28 pt with a pointer (never under 20 by 20), and 44 by 44 for touch.
+- Controls are small next to what holds them. On macOS a switch is 36 by 16 pt, a slider's knob 20 by
+  16, a checkbox 16 and a button 28 high, a toolbar group is 36 high,
+  and a row of settings 38.
 - Options of the same kind have the same size. Emphasis comes from style, not from size.
 - Segments have equal widths, at most five to seven of them, and text or icons but not both.
 

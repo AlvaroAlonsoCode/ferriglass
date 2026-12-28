@@ -170,7 +170,7 @@ impl MenuUi<'_> {
     }
 
     pub fn separator(&mut self) {
-        let color = GlassTheme::colors(self.ui).track;
+        let color = GlassTheme::colors(self.ui).separator;
         let (rect, _) = self.ui.allocate_at_least(vec2(0.0, 9.0), Sense::hover());
         let x = rect.left() + 10.0..=(rect.right() - 10.0).max(rect.left() + 10.0);
         let stroke = Stroke::new(1.0, color);

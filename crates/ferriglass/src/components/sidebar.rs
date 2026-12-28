@@ -568,7 +568,8 @@ fn chevron(painter: &egui::Painter, center: egui::Pos2, turn: f32, color: Color3
 /// A button that opens and closes the sidebar. It can go anywhere on the page.
 pub fn sidebar_trigger(ui: &mut Ui, open: &mut bool) -> Response {
     let colors = GlassTheme::colors(ui);
-    let (rect, mut response) = ui.allocate_exact_size(vec2(ROW, ROW), Sense::click());
+    let side = GlassTheme::get(ui.ctx()).control_height;
+    let (rect, mut response) = ui.allocate_exact_size(vec2(side, side), Sense::click());
     if response.clicked() {
         *open = !*open;
         response.mark_changed();
@@ -578,9 +579,9 @@ pub fn sidebar_trigger(ui: &mut Ui, open: &mut bool) -> Response {
         .ctx()
         .animate_bool(response.id.with("hover"), response.hovered());
     let fill = colors.fill.gamma_multiply(hover);
-    ui.painter().rect_filled(rect, ROW / 2.0, fill);
+    ui.painter().rect_filled(rect, side / 2.0, fill);
     if response.has_focus() {
-        focus_ring(ui, rect, ROW / 2.0, StrokeKind::Inside);
+        focus_ring(ui, rect, side / 2.0, StrokeKind::Inside);
     }
     let icon = Rect::from_center_size(rect.center(), vec2(18.0, 14.0));
     let stroke = Stroke::new(1.5, colors.text);

@@ -63,7 +63,7 @@ impl Widget for Input<'_> {
             .text_color(colors.text)
             .desired_width(self.width)
             .frame(Frame::NONE.inner_margin(Margin::symmetric(
-                16,
+                12,
                 ((height - line) / 2.0).max(0.0).round() as i8,
             )));
         if let Some(id) = self.id {

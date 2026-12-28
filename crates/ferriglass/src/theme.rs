@@ -63,6 +63,8 @@ pub struct Palette {
     pub destructive_text: Color32,
     /// Unfilled parts of a control, such as a slider track.
     pub track: Color32,
+    /// Lines between rows and groups. They're faint, because the space around them does most of the work.
+    pub separator: Color32,
     /// Edge of a control that would be hard to find without it, such as an empty field.
     pub outline: Color32,
     /// Selected rows, and buttons that already sit on glass.
@@ -154,10 +156,10 @@ impl Default for Radii {
         Self {
             modal: 34.0,
             panel: 24.0,
-            card: 24.0,
+            card: 16.0,
             menu: 18.0,
-            field: 18.0,
-            small: 7.0,
+            field: 12.0,
+            small: 5.0,
         }
     }
 }
@@ -169,6 +171,8 @@ pub struct GlassTheme {
     pub dark: Palette,
     pub text: TypeScale,
     pub radius: Radii,
+    /// Height of a button. Switches, sliders, checkboxes and bars keep their proportion to it, so raise
+    /// it for touch screens. The default is that of macOS.
     pub control_height: f32,
     pub padding: f32,
     /// Paint solid surfaces instead of glass.
@@ -258,6 +262,7 @@ impl Default for GlassTheme {
                 destructive: Color32::from_rgb(204, 32, 44),
                 destructive_text: Color32::from_rgb(176, 20, 34),
                 track: Color32::from_rgba_unmultiplied(90, 96, 112, 90),
+                separator: Color32::from_rgba_unmultiplied(90, 96, 112, 44),
                 outline: Color32::from_rgba_unmultiplied(90, 96, 112, 190),
                 fill: Color32::from_rgba_unmultiplied(90, 96, 112, 44),
                 field: Color32::from_rgba_unmultiplied(255, 255, 255, 205),
@@ -282,6 +287,7 @@ impl Default for GlassTheme {
                 destructive: Color32::from_rgb(214, 48, 58),
                 destructive_text: Color32::from_rgb(255, 158, 158),
                 track: Color32::from_rgba_unmultiplied(200, 206, 224, 70),
+                separator: Color32::from_rgba_unmultiplied(200, 206, 224, 30),
                 outline: Color32::from_rgba_unmultiplied(200, 206, 224, 130),
                 fill: Color32::from_rgba_unmultiplied(200, 206, 224, 40),
                 field: Color32::from_rgba_unmultiplied(16, 18, 24, 205),
@@ -299,7 +305,7 @@ impl Default for GlassTheme {
             },
             text: TypeScale::default(),
             radius: Radii::default(),
-            control_height: 36.0,
+            control_height: 28.0,
             padding: 18.0,
             reduce_transparency: false,
             increase_contrast: false,
@@ -328,6 +334,7 @@ impl GlassTheme {
         if theme.increase_contrast {
             colors.muted = colors.text;
             colors.track = colors.text.gamma_multiply(0.65);
+            colors.separator = colors.track;
             colors.outline = colors.text;
             colors.fill = colors.text.gamma_multiply(0.22);
             colors.field = colors.field.to_opaque();

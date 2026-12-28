@@ -43,7 +43,7 @@ impl<'a> SearchField<'a> {
 
 impl Widget for SearchField<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
-        const SIDE: i8 = 36;
+        const SIDE: i8 = 30;
         let colors = GlassTheme::colors(ui);
         let theme = GlassTheme::get(ui.ctx());
         let font = FontId::proportional(theme.text.body);
@@ -76,20 +76,20 @@ impl Widget for SearchField<'_> {
         field(ui, background, &response, rect.height() / 2.0);
 
         let stroke = Stroke::new(1.5, colors.muted);
-        let lens = pos2(rect.left() + 18.0, rect.center().y - 1.0);
-        ui.painter().circle_stroke(lens, 5.0, stroke);
-        let handle = [lens + Vec2::splat(3.7), lens + Vec2::splat(7.5)];
+        let lens = pos2(rect.left() + 15.0, rect.center().y - 1.0);
+        ui.painter().circle_stroke(lens, 4.5, stroke);
+        let handle = [lens + Vec2::splat(3.3), lens + Vec2::splat(6.7)];
         ui.painter().line_segment(handle, stroke);
 
         if !self.text.is_empty() {
-            let center = pos2(rect.right() - 18.0, rect.center().y);
+            let center = pos2(rect.right() - 15.0, rect.center().y);
             let area = Rect::from_center_size(center, vec2(28.0, rect.height()));
             // Not a stop for Tab, because Escape does the same.
             let clear = ui.interact(area, response.id.with("clear"), Sense::CLICK);
             clear.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Clear"));
             let hover = ui.ctx().animate_bool(clear.id, clear.hovered());
             let color = colors.muted.lerp_to_gamma(colors.text, hover);
-            ui.painter().circle_filled(center, 8.0, color);
+            ui.painter().circle_filled(center, 7.0, color);
             for x in [-2.8, 2.8] {
                 let cross = [center + vec2(x, -2.8), center + vec2(-x, 2.8)];
                 let stroke = Stroke::new(1.5, colors.field.to_opaque());

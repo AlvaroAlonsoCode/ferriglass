@@ -12,8 +12,10 @@
 ## 1. Tokens
 
 `GlassTheme::colors(ui)` gives the palette for the current mode, already adjusted for increased
-contrast. `GlassTheme::get(ctx)` gives sizes: `control_height`, `padding`, and two groups:
+contrast. `GlassTheme::get(ctx)` gives sizes: `padding`, and
 
+- `control_height`: a button's height, 28. Write the size of any other control as a share of it
+  (`control_height / 28.0`), so that an app for touch can make them all bigger at once.
 - `text`: `caption`, `body`, `headline`, `title`, `large_title`.
 - `radius`: `modal`, `panel`, `card`, `menu`, `field`, `small`. For something inside a rounded panel,
   `Radii::inside(outer, gap)`. Small controls are capsules: half their height.
@@ -28,7 +30,8 @@ Don't type a font size or a radius in a component; `tests/style.rs` fails if you
 | `destructive`, `destructive_text` | red background; red text on glass |
 | `fill` | flat buttons and selected or hovered rows on glass |
 | `field` | behind what people type or pick |
-| `track` | unfilled part of a slider or switch, separators, placeholders |
+| `track` | unfilled part of a slider or switch, placeholders |
+| `separator` | faint lines between rows and groups |
 | `outline` | edge of an empty field, checkbox or switch; 3:1 on the page and on a card |
 | `scrim` | dims the page behind a modal |
 | `page` | the window behind everything |

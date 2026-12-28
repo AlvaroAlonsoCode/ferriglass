@@ -67,18 +67,18 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
             field(ui, background, &response, height / 2.0);
             let pressed = colors.fill.gamma_multiply(press);
             ui.painter().rect_filled(rect, height / 2.0, pressed);
-            let room = rect.width() - 48.0;
+            let room = rect.width() - 40.0;
             let galley = WidgetText::from(egui::RichText::new(text).color(color)).into_galley(
                 ui,
                 Some(egui::TextWrapMode::Truncate),
                 room,
                 FontId::proportional(theme.text.body),
             );
-            let position = pos2(rect.left() + 16.0, rect.center().y - galley.size().y / 2.0);
+            let position = pos2(rect.left() + 12.0, rect.center().y - galley.size().y / 2.0);
             ui.painter().galley(position, galley, color);
-            let center = pos2(rect.right() - 18.0, rect.center().y);
+            let center = pos2(rect.right() - 16.0, rect.center().y);
             for direction in [-1.0, 1.0] {
-                let points = [vec2(-3.5, 2.5), vec2(0.0, 6.0), vec2(3.5, 2.5)];
+                let points = [vec2(-3.0, 2.0), vec2(0.0, 5.0), vec2(3.0, 2.0)];
                 let points = points.map(|p| center + vec2(p.x, p.y * direction)).to_vec();
                 ui.painter().line(points, Stroke::new(1.5, colors.muted));
             }
