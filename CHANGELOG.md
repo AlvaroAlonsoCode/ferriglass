@@ -105,3 +105,10 @@
     shows a picture. The overlay of a `hero` is already open.
   - Breaking: `parts::capsule` and `parts::group` are gone. Use `Plate::control` and `Plate::group`, or copy
     the components that use them again.
+- Add `GlassFlow`, which moves glass from one step into the next. Give each shape a name and a place; it does
+  the stretching, clipping and fading, and lets shapes flow out of each other and back in.
+  - The `flow` example has four small apps to copy from: a timer, a search field, a player and a photo picker.
+  - The documentation has a section about it, "Glass that flows".
+- Shapes in a `GlassContainer` that touch look like one when they are flat or solid too. Before, flat ones
+  were darker where they overlapped, and solid ones showed their outlines through each other.
+- `ExpandingButton` no longer leaves an extra gap before the next widget.

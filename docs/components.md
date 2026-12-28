@@ -153,7 +153,8 @@ DropdownMenu::new(&file).show(|menu| {
 
 A round button whose actions flow out of it like drops, and back in after a choice. It takes more room
 while open, so what comes after it moves along. Use it for a few related actions with clear icons; for
-more, or for ones that need words, use a dropdown menu.
+more, or for ones that need words, use a dropdown menu. For anything else that flows, see
+[Glass that flows](#glass-that-flows).
 [Source](../crates/ferriglass/src/components/expanding_button.rs)
 
 ```rust
@@ -488,11 +489,106 @@ Plate::group(ui).inner_margin(12.0).show(ui, |ui| ui.label("Belongs together"));
 
 `GlassContainer::control` does it for shapes that merge. Menus, dialogs and tooltips are always glass.
 
-# Glass that merges
+# Glass that flows
 
-`GlassContainer` draws several shapes as one surface. When they come closer than `spacing`, they flow
-into each other. Move them a little every frame to have one come out of another, as the expanding button
-does. All of them share one material, and there is room for 16.
+Shapes of glass that come close join like drops, and one can come out of another. Pick the simplest tool
+that does what you need:
+
+| You want | Use |
+|---|---|
+| A few icon buttons that come out of one | [`ExpandingButton`](#expanding-button) |
+| A menu or a panel that grows out of its button | [`DropdownMenu`](#dropdown-menu), [`Popover`](#popover) |
+| Glass that changes shape when something happens, such as a button that becomes a panel | `GlassFlow` |
+| Shapes that you move yourself, for example along with the pointer | `GlassContainer` |
+
+## From one step to the next
+
+Give `GlassFlow` the step you're in, and each shape a name and the place where it belongs. When the step
+changes, the glass moves there by itself:
+
+```rust
+let step = self.step;
+GlassFlow::new("timer", step).show(ui, |flow| match step {
+    Step::Idle => {
+        flow.shape("main", small).show(|ui| {
+            if ui.add(Button::new("New").ghost()).clicked() {
+                self.step = Step::Setup;
+            }
+        });
+    }
+    Step::Setup => {
+        flow.shape("main", large).show(|ui| self.setup(ui));
+        flow.shape("close", below).show(|ui| { /* ... */ });
+    }
+});
+```
+
+- A shape with the same name in both steps moves and changes size. Here the button becomes the panel.
+- A new one flows out of the nearest shape, and one that is gone flows back. `.from("main")` picks another.
+- A change halfway goes on from where the glass is. When animations are off, it jumps.
+- Within a step nothing is animated, so the glass keeps up when the window is resized or the page scrolls.
+
+| Option | For |
+|---|---|
+| `GlassFlow::material` | All shapes share one material. By default they look like a control, so they are [flat on a page or a card](#glass-or-flat). `glass.panel` suits shapes with text and fields. |
+| `GlassFlow::stretch`, `time` | How far the glass stretches before it breaks, and how long a move takes. |
+| `FlowShape::radius` | Corners. Without it, small shapes are capsules and large ones have the corners of a dialog. |
+| `FlowShape::content` | Names what is on the shape. If that stays the same, it doesn't fade in again after a step. |
+
+If something looks wrong:
+
+- **It flickers once after a click.** Read the step into a variable before `show`, as above. Otherwise the
+  rest of that frame draws the new step with the shapes of the old one.
+- **It jumps instead of flowing.** The shape has another name in the new step, or the flow wasn't drawn in
+  the frame before.
+- **It overlaps what comes after it.** A flow takes no room in the layout. Allocate a rectangle for it first.
+- **There are two layers of glass.** Use `.ghost()` buttons, which have no glass of their own.
+- **A button is cut off while its shape grows.** Content is laid out at its final size. For a button that
+  covers the shape, use `ui.max_rect().intersect(ui.clip_rect())`, which is where the glass is now.
+- **A click shows content of the wrong step.** If it also clears what the shapes show, such as a query, work
+  that out before `show` too.
+- **A shape is missing.** There is room for 16, and those that flow back count until they are gone.
+
+## Examples
+
+`cargo run --release -p flow` shows all four. Each is one file that you can copy.
+
+**[Timer](../examples/flow/src/timer.rs):** the panel where you set it up shrinks into the clock, and its
+buttons break off.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../examples/flow/tests/snapshots/timer_dark.png">
+  <img alt="Five moments of a panel that shrinks into a clock with a round button on each side" src="../examples/flow/tests/snapshots/timer_light.png">
+</picture>
+
+**[Search](../examples/flow/src/search.rs):** a round button opens into a search field, and the filters
+break off it. Results flow out while you type.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../examples/flow/tests/snapshots/search_dark.png">
+  <img alt="Five moments of a round button that opens into a search field with three filters below" src="../examples/flow/tests/snapshots/search_light.png">
+</picture>
+
+**[Player](../examples/flow/src/player.rs):** a small player grows into a panel. The play button moves
+along without fading, and two more split off it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../examples/flow/tests/snapshots/player_dark.png">
+  <img alt="Five moments of a small music player that grows into a panel with three buttons below" src="../examples/flow/tests/snapshots/player_light.png">
+</picture>
+
+**[Selection](../examples/flow/src/selection.rs):** once you pick a photo, what you can do with it flows
+out of the bar, and back in when nothing is picked.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../examples/flow/tests/snapshots/selection_dark.png">
+  <img alt="Five moments of a bar over photos from which three round buttons come out" src="../examples/flow/tests/snapshots/selection_light.png">
+</picture>
+
+## Shapes that you move yourself
+
+`GlassContainer` draws several shapes as one surface, wherever they are in this frame. They start to pull at
+each other when they are closer than `spacing`:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../crates/ferriglass/tests/snapshots/merging_dark.png">
@@ -509,18 +605,7 @@ GlassContainer::new(GlassTheme::colors(ui).glass.control)
     });
 ```
 
-The `flow` example, a focus timer, takes a whole task through one container: the panel where you set it up
-shrinks into the clock, and the buttons break off it. Try it with `cargo run --release -p flow`.
+They share one material, and there is room for 16. For an animation of your own, raise `spacing` while they
+move and bring it back to 0 at the end, so that they are round at rest.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/flow/tests/snapshots/flowing_dark.png">
-  <img alt="A panel halfway to becoming a clock, with two buttons still joined to it" src="../examples/flow/tests/snapshots/flowing_light.png">
-</picture>
-
-- Keep a rectangle for each shape and step, and move all of them together from the old step to the new one.
-  A button that a step doesn't need waits inside the main shape.
-- Raise `spacing` while they move and bring it back to 0 at the end, so the shapes are round at rest.
-- Lay the content out where it ends up, and clip it to the glass on its way there.
-
-Dropdown menus and popovers grow out of the button that opens them. Your own popup can too, with
-`Glass::opening` and `parts::opening`.
+Your own popup can grow out of its button with `Glass::opening` and `parts::opening`.

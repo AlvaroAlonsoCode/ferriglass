@@ -30,7 +30,7 @@ struct Glass {
     fade: f32,
     // How far apart two parts still pull at each other.
     blend: f32,
-    // 0 for a single rectangle.
+    // Parts in x, 0 for a single rectangle. If y is 1, only the tint is painted.
     count: vec4<u32>,
     parts: array<Part, 16>,
 };
@@ -139,6 +139,10 @@ fn shade(position: vec2<f32>) -> vec4<f32> {
     let edge = surface(p);
     let d = edge.z;
     let inside = clamp(0.5 - d, 0.0, 1.0);
+
+    if glass.count.y == 1u {
+        return vec4<f32>(glass.tint.rgb, 1.0) * glass.tint.a * inside * glass.opacity;
+    }
 
     var shadow = vec4<f32>(0.0);
     if inside < 1.0 {

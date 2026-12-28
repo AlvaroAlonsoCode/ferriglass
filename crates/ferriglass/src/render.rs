@@ -534,7 +534,11 @@ impl Placed {
         let center = self.rect.center() * pixels_per_point;
         let half = self.rect.size() * pixels_per_point / 2.0;
         let radius = radius * px;
-        let [r, g, b, a] = m.tint.to_srgba_unmultiplied().map(|c| c as f32 / 255.0);
+        let [r, g, b, a] = glass
+            .flat
+            .unwrap_or(m.tint)
+            .to_srgba_unmultiplied()
+            .map(|c| c as f32 / 255.0);
         let mut uniform = [0.0; UNIFORM_FLOATS];
         uniform[..PARTS_AT].copy_from_slice(&[
             screen[0] as f32,
@@ -567,7 +571,7 @@ impl Placed {
             glass.fade * px,
             glass.blend * px,
             f32::from_bits(parts.len() as u32),
-            0.0,
+            f32::from_bits(glass.flat.is_some().into()),
             0.0,
             0.0,
         ]);

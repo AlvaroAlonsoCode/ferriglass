@@ -12,8 +12,9 @@ glass for controls and overlays, calmer surfaces for content, and text that stay
 background.
 
 Try it with `cargo run --release -p gallery`. For a whole app window, with a page that runs beneath its
-sidebar, toolbar and inspector, use `cargo run --release -p shell`. For a task with several steps, where one
-piece of glass flows from each step into the next, use `cargo run --release -p flow`. This is the shell:
+sidebar, toolbar and inspector, use `cargo run --release -p shell`. For glass
+that flows from one step into the next, in a timer, a search field, a player and a photo picker, use
+`cargo run --release -p flow`. This is the shell:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="examples/shell/tests/snapshots/shell_dark.png">
@@ -78,8 +79,15 @@ so it's glass over a picture and flat on a card. For a surface that is always gl
 | `material.surface` | frosted: blurs without refracting | sidebars, cards and other content |
 | `material.edge` | the same, without an edge or a shadow | a page that scrolls under a bar |
 
-Shapes in a `GlassContainer` [flow into each other](docs/components.md#glass-that-merges) when they come
-close:
+With `GlassFlow`, glass [flows from one step into the next](docs/components.md#glass-that-flows). Give each
+shape a name and a place, and it does the rest:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="examples/flow/tests/snapshots/player_dark.png">
+  <img alt="Five moments of a small music player that grows into a panel with three buttons below" src="examples/flow/tests/snapshots/player_light.png">
+</picture>
+
+Shapes in a `GlassContainer` stay where you put them, and join when they come close:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="crates/ferriglass/tests/snapshots/merging_dark.png">
@@ -125,7 +133,7 @@ and checkboxes bigger together: 28 is the default, and 44 suits touch screens.
 - Textures registered directly with wgpu only show through the glass after a call to
   `ferriglass::share_texture`, and paint callbacks never do. For a 3D view, draw it into a texture.
 - Up to four layers of glass refract each other. Any above that don't show the one right beneath them.
-- The shapes in a `GlassContainer` share one material, so different tints don't merge.
+- The shapes in a `GlassFlow` or a `GlassContainer` share one material, so different tints don't merge.
 
 ## Development
 
